@@ -86,6 +86,7 @@ class HomeTabScreenshotTest {
             YourTask(Chore("y1", "Aguar as plantas", dueDate = monday), null),
             YourTask(Chore("y2", "Passar pano", dueDate = monday, roomId = "k"), Room("k", "Cozinha", RoomType.KITCHEN)),
         ),
+        urgentGroceries = listOf("Fraldas"),
         nudge = RoomNudge(Room("b", "Banheiro", RoomType.BATHROOM), Chore("n1", "Limpar o vaso", dueDate = monday.minusDays(9), roomId = "b"), 9),
         timeline = timeline.copy(
             allDay = listOf("Vovó vem visitar"),

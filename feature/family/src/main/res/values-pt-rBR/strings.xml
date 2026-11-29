@@ -18,7 +18,7 @@
     <string name="member_no_device">Sem aparelho</string>
     <string name="role_parent">Mainha/Painho</string>
     <string name="role_kid">Guri</string>
-    <string name="sign_out">Sair</string>
+    <string name="sign_out">Desconectar este celular</string>
     <string name="sign_out_kid_warning">Este aparelho vai precisar da aprovação de mainha ou painho de novo pra voltar. Sair mesmo assim?</string>
     <string name="join_channel">Pedidos pra entrar</string>
     <string name="join_channel_description">Quando alguém pede pra entrar na família</string>

@@ -54,7 +54,6 @@ import com.choreme.core.model.grocery.GroceryTranslations
 import com.choreme.core.model.grocery.QuickAddResult
 import com.choreme.core.ui.EmptyState
 import com.choreme.core.ui.ItemIcon
-import com.choreme.core.ui.HeaderLine
 import com.choreme.core.ui.TabHeader
 import com.choreme.core.ui.drawable
 import kotlinx.coroutines.launch
@@ -147,10 +146,11 @@ internal fun GroceriesContent(state: GroceriesUiState, query: String, actions: G
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             item(key = "header") {
+                // Like Chores ("4 need doing"): the count is the title; the list's name is already on its chip below.
                 TabHeader(
-                    title = state.listName ?: stringResource(R.string.list_groceries),
+                    title = pluralStringResource(R.plurals.grocery_to_buy_count, state.toBuyCount, state.toBuyCount),
                     modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-                ) { HeaderLine(pluralStringResource(R.plurals.grocery_to_buy_count, state.toBuyCount, state.toBuyCount)) }
+                )
             }
             item(key = "lists") {
                 ListPicker(

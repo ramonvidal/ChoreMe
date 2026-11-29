@@ -33,6 +33,15 @@ data class CalendarEvent(
 
 data class AgendaDay(val date: LocalDate, val events: List<CalendarEvent>, val chores: List<Chore>)
 
+/**
+ * How many of [events] are still ahead today, for the quiet count on the Agenda tab: all-day ones of today, and
+ * timed ones of today that haven't ended yet.
+ */
+fun eventsLeftToday(events: List<CalendarEvent>, now: Instant, zone: ZoneId): Int {
+    val today = now.atZone(zone).toLocalDate()
+    return events.count { event -> today in event.days(zone) && (event.allDay || event.end.isAfter(now)) }
+}
+
 /** The days an event shows up on: every day it covers, so a weekend trip is on Saturday and Sunday. */
 fun CalendarEvent.days(zone: ZoneId): List<LocalDate> {
     val first: LocalDate

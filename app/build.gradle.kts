@@ -88,6 +88,8 @@ dependencies {
     implementation(projects.core.push)
     implementation(projects.core.settings)
     implementation(projects.core.update)
+    // The count of today's events on the Agenda tab.
+    implementation(projects.core.calendar)
     implementation(projects.feature.onboarding)
     implementation(projects.feature.home)
     implementation(projects.feature.agenda)

@@ -42,6 +42,18 @@ class AgendaTest {
     }
 
     @Test
+    fun `the Agenda tab counts what is still ahead today`() {
+        val now = today.atTime(13, 0).atZone(madrid).toInstant()
+        val events = listOf(
+            timed("Breakfast", today, "08:00", "09:00"), // over
+            timed("Swimming", today, "17:00", "18:00"),
+            allDay("Grandma visits", today),
+            timed("Dentist", today.plusDays(1), "09:00", "10:00"), // tomorrow
+        )
+        assertEquals(2, eventsLeftToday(events, now, madrid))
+    }
+
+    @Test
     fun `agenda mixes events and chores day by day, skipping empty days`() {
         val agenda = buildAgenda(
             events = listOf(

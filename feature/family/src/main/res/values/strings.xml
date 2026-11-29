@@ -20,7 +20,7 @@
     </plurals>
     <string name="role_parent">Parent</string>
     <string name="role_kid">Kid</string>
-    <string name="sign_out">Sign out</string>
+    <string name="sign_out">Sign out on this phone</string>
     <string name="sign_out_kid_warning">This device will need a parent\'s approval again to rejoin. Sign out anyway?</string>
     <string name="join_channel">Join requests</string>
     <string name="join_channel_description">When someone asks to join the family</string>

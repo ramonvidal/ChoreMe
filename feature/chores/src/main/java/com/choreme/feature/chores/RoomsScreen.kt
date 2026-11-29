@@ -1,5 +1,8 @@
 package com.choreme.feature.chores
 
+import com.choreme.core.model.room.lateRoomCount
+import com.choreme.core.ui.HeaderLine
+import com.choreme.core.ui.TabHeader
 import com.choreme.core.ui.AddButton
 import com.choreme.core.ui.offerUndo
 import com.choreme.core.chores.ChoreChange
@@ -182,6 +185,17 @@ private fun RoomList(state: RoomsUiState, onOpen: (String) -> Unit, onAdd: () ->
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // The same header as Chores: how things stand, then how many rooms there are.
+            if (state.rooms.isNotEmpty()) {
+                item(key = "header") {
+                    val late = lateRoomCount(state.rooms, state.today)
+                    TabHeader(
+                        title = if (late == 0) stringResource(R.string.rooms_all_on_track) else pluralStringResource(R.plurals.rooms_late_title, late, late),
+                        modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                        subtitle = { HeaderLine(pluralStringResource(R.plurals.rooms_count, state.rooms.size, state.rooms.size)) },
+                    )
+                }
+            }
             if (state.rooms.isEmpty() && !state.loading) {
                 item(key = "empty") {
                     EmptyState(

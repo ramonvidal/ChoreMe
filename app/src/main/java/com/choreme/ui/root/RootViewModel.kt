@@ -12,6 +12,11 @@ import com.choreme.core.data.GroceryRepository
 import com.choreme.core.model.chore.choresBadge
 import com.choreme.core.model.grocery.groceriesToBuy
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
+import com.choreme.core.calendar.CalendarChoice
+import com.choreme.core.calendar.CalendarRepository
+import com.choreme.core.model.agenda.eventsLeftToday
 import com.choreme.core.model.session.SessionState
 import com.choreme.core.push.PushRegistration
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +36,8 @@ class RootViewModel @Inject constructor(
     chores: ChoreRepository,
     groceries: GroceryRepository,
     push: PushRegistration,
+    calendar: CalendarRepository,
+    calendarChoice: CalendarChoice,
     private val endpoints: PushEndpointRepository,
 ) : ViewModel() {
     val session: StateFlow<SessionState> =
@@ -64,6 +71,20 @@ class RootViewModel @Inject constructor(
         .flatMapLatest { state ->
             if (state is SessionState.InFamily) groceries.observeItems(state.familyId).map { it.groceriesToBuy() } else flowOf(0)
         }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** Shown as a quiet grey count on the Agenda tab: the family calendar's events still ahead today. */
+    val eventsLeftToday: StateFlow<Int> = calendarChoice.selected
+        .flatMapLatest { selected ->
+            if (!calendar.hasPermission() || selected.isNullOrEmpty()) {
+                flowOf(emptyList())
+            } else {
+                val zone = ZoneId.systemDefault()
+                val from = LocalDate.now().atStartOfDay(zone).toInstant()
+                calendar.observeEvents(selected, from, from.plusSeconds(24 * 3600))
+            }
+        }
+        .map { eventsLeftToday(it, Instant.now(), ZoneId.systemDefault()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Where other phones can ping this one; null without a UnifiedPush app such as ntfy. */

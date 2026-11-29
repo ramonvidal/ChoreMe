@@ -205,6 +205,7 @@
     <string name="add_chore_short">Adicionar</string>
     <string name="rooms_link_ok">Cômodos: tudo em dia</string>
     <string name="rooms_link_open">Ver ›</string>
+    <string name="rooms_all_on_track">Tudo em dia</string>
     <plurals name="overdue_days">
         <item quantity="one">%d dia atrasado</item>
         <item quantity="other">%d dias atrasado</item>
@@ -268,5 +269,13 @@
     <plurals name="rooms_link_late">
         <item quantity="one">Cômodos: %d atrasado</item>
         <item quantity="other">Cômodos: %d atrasados</item>
+    </plurals>
+    <plurals name="rooms_late_title">
+        <item quantity="one">%d cômodo atrasado</item>
+        <item quantity="other">%d cômodos atrasados</item>
+    </plurals>
+    <plurals name="rooms_count">
+        <item quantity="one">%d cômodo</item>
+        <item quantity="other">%d cômodos</item>
     </plurals>
 </resources>

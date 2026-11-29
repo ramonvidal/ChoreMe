@@ -292,4 +292,13 @@
     </plurals>
     <string name="rooms_link_ok">Rooms: all on track</string>
     <string name="rooms_link_open">See ›</string>
+    <string name="rooms_all_on_track">All rooms on track</string>
+    <plurals name="rooms_late_title">
+        <item quantity="one">%d room late</item>
+        <item quantity="other">%d rooms late</item>
+    </plurals>
+    <plurals name="rooms_count">
+        <item quantity="one">%d room</item>
+        <item quantity="other">%d rooms</item>
+    </plurals>
 </resources>

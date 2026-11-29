@@ -75,11 +75,11 @@ enum class TopLevelDestination(
 }
 
 /**
- * The signed-in app. Counts on the tabs: chores that need you, groceries to buy, and (for
- * parents) people waiting to join. Groceries' count is grey: a list, not a to-do.
+ * The signed-in app. Counts on the tabs: chores that need you, today's events still ahead, groceries to buy, and
+ * (for parents) people waiting to join. The Agenda's and Groceries' counts are grey: news and a list, not to-dos.
  */
 @Composable
-fun ChoreMeNavHost(pendingJoinRequests: Int = 0, choresBadge: Int = 0, groceriesToBuy: Int = 0) {
+fun ChoreMeNavHost(pendingJoinRequests: Int = 0, choresBadge: Int = 0, groceriesToBuy: Int = 0, eventsLeftToday: Int = 0) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -113,9 +113,10 @@ fun ChoreMeNavHost(pendingJoinRequests: Int = 0, choresBadge: Int = 0, groceries
                                 TopLevelDestination.Family -> pendingJoinRequests
                                 TopLevelDestination.Chores -> choresBadge
                                 TopLevelDestination.Groceries -> groceriesToBuy
+                                TopLevelDestination.Agenda -> eventsLeftToday
                                 else -> 0
                             }
-                            val quiet = destination == TopLevelDestination.Groceries
+                            val quiet = destination == TopLevelDestination.Groceries || destination == TopLevelDestination.Agenda
                             BadgedBox(
                                 badge = {
                                     if (badgeCount > 0) {

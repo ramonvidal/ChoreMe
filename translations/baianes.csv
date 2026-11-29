@@ -364,6 +364,11 @@ feature/chores,rooms_link_late,one,Rooms: %d is late,Cômodos: %d atrasado
 feature/chores,rooms_link_late,other,Rooms: %d are late,Cômodos: %d atrasados
 feature/chores,rooms_link_ok,,Rooms: all on track,Cômodos: tudo em dia
 feature/chores,rooms_link_open,,See ›,Ver ›
+feature/chores,rooms_all_on_track,,All rooms on track,Tudo em dia
+feature/chores,rooms_late_title,one,%d room late,%d cômodo atrasado
+feature/chores,rooms_late_title,other,%d rooms late,%d cômodos atrasados
+feature/chores,rooms_count,one,%d room,%d cômodo
+feature/chores,rooms_count,other,%d rooms,%d cômodos
 feature/family,family_invite_hint,,Share this code so others can ask to join:,Mande este código pra galera pedir pra entrar:
 feature/family,family_share_invite,,Share invite code,Mandar o código de convite
 feature/family,family_invite_message,,Join the %1$s family on Nos Corre! with the code %2$s,Entra na família %1$s no Nos Corre! com o código %2$s
@@ -383,7 +388,7 @@ feature/family,member_devices,one,%d device,%d aparelho
 feature/family,member_devices,other,%d devices,%d aparelhos
 feature/family,role_parent,,Parent,Mainha/Painho
 feature/family,role_kid,,Kid,Guri
-feature/family,sign_out,,Sign out,Sair
+feature/family,sign_out,,Sign out on this phone,Desconectar este celular
 feature/family,sign_out_kid_warning,,This device will need a parent's approval again to rejoin. Sign out anyway?,Este aparelho vai precisar da aprovação de mainha ou painho de novo pra voltar. Sair mesmo assim?
 feature/family,join_channel,,Join requests,Pedidos pra entrar
 feature/family,join_channel_description,,When someone asks to join the family,Quando alguém pede pra entrar na família
