@@ -112,11 +112,14 @@ class AgendaTabScreenshotTest {
     /** Casa's "New event" arrives as an add request: the Agenda opens its dialog by itself. */
     @Test
     fun anAddRequestOpensTheNewEventDialog() {
+        // The dialog's text field blinks its cursor for ever; a frozen clock lets the test settle.
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             ChoreMeTheme(darkTheme = false, dynamicColor = false) {
                 Surface(Modifier.fillMaxSize()) { AgendaContent(state, error = null, actions = AgendaActions(), addRequest = 1) }
             }
         }
+        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText("What's happening").assertExists()
     }
 
