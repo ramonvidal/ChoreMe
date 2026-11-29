@@ -38,12 +38,34 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.choreme.core.model.InviteCode
 import com.choreme.core.model.session.SessionState
+import com.choreme.core.ui.ActionState
 import com.choreme.core.ui.ErrorText
 
 /** First run after signing in: parents create or join a family, kids can only ask to join. */
 @Composable
 fun OnboardingScreen(session: SessionState.NoFamily, viewModel: OnboardingViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    OnboardingContent(
+        session,
+        state,
+        OnboardingActions(
+            createFamily = { family, name -> viewModel.createFamily(family, name) },
+            join = { code, name, asKid -> viewModel.join(code, name, asKid) },
+            signOut = { viewModel.signOut() },
+        ),
+    )
+}
+
+/** What the first-run screen can ask for; [OnboardingScreen] passes the view model's, tests pass their own. */
+internal class OnboardingActions(
+    val createFamily: (familyName: String, yourName: String) -> Unit = { _, _ -> },
+    val join: (code: String, yourName: String, asKid: Boolean) -> Unit = { _, _, _ -> },
+    val signOut: () -> Unit = {},
+)
+
+/** The whole first-run screen, drawn from [session] and [state] alone so it can be tested without Firebase. */
+@Composable
+internal fun OnboardingContent(session: SessionState.NoFamily, state: ActionState, actions: OnboardingActions) {
     var yourName by rememberSaveable { mutableStateOf(session.suggestedName) }
     var familyName by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
@@ -90,7 +112,7 @@ fun OnboardingScreen(session: SessionState.NoFamily, viewModel: OnboardingViewMo
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
-                        onClick = { viewModel.createFamily(familyName, yourName) },
+                        onClick = { actions.createFamily(familyName, yourName) },
                         enabled = !state.busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(R.string.onboarding_create)) }
@@ -121,7 +143,7 @@ fun OnboardingScreen(session: SessionState.NoFamily, viewModel: OnboardingViewMo
                     }
                 }
                 Button(
-                    onClick = { viewModel.join(code, yourName, asKid = joinAsKid) },
+                    onClick = { actions.join(code, yourName, joinAsKid) },
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.onboarding_join)) }
@@ -130,7 +152,7 @@ fun OnboardingScreen(session: SessionState.NoFamily, viewModel: OnboardingViewMo
 
         if (state.busy) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
         ErrorText(state.error)
-        TextButton(onClick = viewModel::signOut, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        TextButton(onClick = actions.signOut, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text(stringResource(if (session.isKid) R.string.onboarding_back else R.string.onboarding_switch_account))
         }
     }

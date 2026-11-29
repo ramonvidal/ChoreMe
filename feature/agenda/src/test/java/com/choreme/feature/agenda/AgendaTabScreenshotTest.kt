@@ -108,4 +108,26 @@ class AgendaTabScreenshotTest {
     fun storePt() {
         shoot("store-5-agenda-pt", portugueseState.copy(view = AgendaView.MONTH), dark = false)
     }
+
+    /** Casa's "New event" arrives as an add request: the Agenda opens its dialog by itself. */
+    @Test
+    fun anAddRequestOpensTheNewEventDialog() {
+        compose.setContent {
+            ChoreMeTheme(darkTheme = false, dynamicColor = false) {
+                Surface(Modifier.fillMaxSize()) { AgendaContent(state, error = null, actions = AgendaActions(), addRequest = 1) }
+            }
+        }
+        compose.onNodeWithText("What's happening").assertExists()
+    }
+
+    /** Without a request, nothing pops up. */
+    @Test
+    fun noAddRequestNoDialog() {
+        compose.setContent {
+            ChoreMeTheme(darkTheme = false, dynamicColor = false) {
+                Surface(Modifier.fillMaxSize()) { AgendaContent(state, error = null, actions = AgendaActions(), addRequest = 0) }
+            }
+        }
+        compose.onNodeWithText("What's happening").assertDoesNotExist()
+    }
 }

@@ -10,6 +10,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.choreme.core.model.home.tapGags
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.choreme.core.model.home.Gag
@@ -127,5 +133,46 @@ class LiveHouseScreenshotTest {
         }
         repeat(60) { compose.mainClock.advanceTimeBy(1_000) }
         org.junit.Assert.assertTrue("no gag in a minute: $seen", seen.size >= 2)
+    }
+
+    /** A tap on the house sets one of its little animals off at once. */
+    @Test
+    fun aTapSetsSomethingOff() {
+        val seen = mutableListOf<Gag>()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ChoreMeTheme(darkTheme = false, dynamicColor = false) {
+                LiveHouse(scene(11f), Modifier.fillMaxWidth(), animated = true, onGag = { seen += it })
+            }
+        }
+        // Less than the first quiet wait (at least 4 seconds), so nothing has happened by itself yet.
+        repeat(2) { compose.mainClock.advanceTimeBy(500) }
+        org.junit.Assert.assertTrue("something happened before the tap: $seen", seen.isEmpty())
+        compose.onRoot().performTouchInput { click() }
+        repeat(2) { compose.mainClock.advanceTimeBy(500) }
+        org.junit.Assert.assertEquals(1, seen.size)
+        org.junit.Assert.assertTrue("${seen.single()} is not a tap gag", seen.single() in tapGags(scene(11f)))
+    }
+
+    /** Finishing a chore throws confetti; finishing the last one of the day, fireworks. */
+    @Test
+    fun finishingChoresIsCelebrated() {
+        val seen = mutableListOf<Gag>()
+        var done by mutableStateOf(1)
+        var left by mutableStateOf(3)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ChoreMeTheme(darkTheme = false, dynamicColor = false) {
+                LiveHouse(scene(11f), Modifier.fillMaxWidth(), animated = true, doneToday = done, leftToday = left, onGag = { seen += it })
+            }
+        }
+        repeat(2) { compose.mainClock.advanceTimeBy(500) }
+        org.junit.Assert.assertTrue("opening the screen is not a celebration: $seen", seen.isEmpty())
+        done = 2; left = 2
+        repeat(2) { compose.mainClock.advanceTimeBy(500) }
+        org.junit.Assert.assertEquals(listOf(Gag.CONFETTI), seen)
+        done = 4; left = 0
+        repeat(2) { compose.mainClock.advanceTimeBy(500) }
+        org.junit.Assert.assertEquals(listOf(Gag.CONFETTI, Gag.FIREWORKS), seen)
     }
 }

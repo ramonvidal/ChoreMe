@@ -11,6 +11,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.choreme.core.model.chore.Chore
 import com.choreme.core.model.home.DayTimeline
@@ -171,5 +174,23 @@ class HomeTabScreenshotTest {
         compose.onNodeWithText("Save your home on the map").assertExists()
         compose.onNodeWithText("Hide this").assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/tab-home-getting-started.png")
+    }
+
+    /** "Done" on For you today finishes that chore, and the day's links reach the Agenda. */
+    @Test
+    fun doneAndAgendaLinkReachTheApp() {
+        val done = mutableListOf<String>()
+        var agenda = 0
+        compose.setContent {
+            ChoreMeTheme(darkTheme = false, dynamicColor = false) {
+                Surface(Modifier.fillMaxSize()) {
+                    HomeContent(state, onOpenChores = {}, onAddChore = {}, onOpenGroceries = {}, onAddEvent = {}, onDone = { done += it.title }, onOpenAgenda = { agenda++ })
+                }
+            }
+        }
+        compose.onAllNodesWithText("Done").onFirst().performScrollTo().performClick()
+        org.junit.Assert.assertEquals(listOf("Water the plants"), done)
+        compose.onNodeWithText("Agenda ›", substring = true).performScrollTo().performClick()
+        org.junit.Assert.assertEquals(1, agenda)
     }
 }

@@ -40,7 +40,12 @@ internal fun FamilySubTabs(selected: Int, onSelect: (Int) -> Unit) {
  * map, so the way back is the sub-tab bar.
  */
 @Composable
-internal fun FamilyTabs(map: @Composable () -> Unit, openMap: Boolean = false, onMapOpened: () -> Unit = {}) {
+internal fun FamilyTabs(
+    map: @Composable () -> Unit,
+    openMap: Boolean = false,
+    onMapOpened: () -> Unit = {},
+    people: @Composable () -> Unit = { FamilyScreen() },
+) {
     var savedTab by rememberSaveable { mutableIntStateOf(FamilyTab.PEOPLE.ordinal) }
     val pager = rememberPagerState(initialPage = savedTab) { FamilyTab.entries.size }
     val scope = rememberCoroutineScope()
@@ -63,7 +68,7 @@ internal fun FamilyTabs(map: @Composable () -> Unit, openMap: Boolean = false, o
             beyondViewportPageCount = 0,
         ) { page ->
             when (FamilyTab.entries[page]) {
-                FamilyTab.PEOPLE -> FamilyScreen()
+                FamilyTab.PEOPLE -> people()
                 FamilyTab.MAP -> map()
             }
         }
