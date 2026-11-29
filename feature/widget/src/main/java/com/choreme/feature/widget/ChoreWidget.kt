@@ -1,5 +1,6 @@
 package com.choreme.feature.widget
 
+import com.choreme.core.model.parentIds
 import kotlinx.coroutines.coroutineScope
 import com.choreme.core.model.chore.complete
 import com.choreme.core.model.Role
@@ -203,7 +204,7 @@ internal class DoneAction : ActionCallback {
         val me = members.firstOrNull { it.id == session.memberId } ?: return
         val chore = withTimeoutOrNull(TIMEOUT_MS) { deps.chores().observeChores(session.familyId).first() }
             ?.firstOrNull { it.id == choreId } ?: return
-        val parents = members.filter { it.role == Role.PARENT }.map { it.id }.toSet()
+        val parents = members.parentIds()
         // Waits for the pings to the family to go out before the widget's work ends.
         coroutineScope {
             deps.changer().change(this, session.familyId, me, parents, chore) { who, today -> complete(who, today) }

@@ -1,5 +1,6 @@
 package com.choreme.feature.chores
 
+import com.choreme.core.model.parentIds
 import com.choreme.core.chores.ChoreChange
 import com.choreme.core.chores.ChoreChanger
 import com.choreme.core.model.chore.without
@@ -330,7 +331,7 @@ class ChoresViewModel @Inject internal constructor(
     /** Applies one of the chore rules from :core:model (see [ChoreChanger]); what changed, for Undo. */
     private fun change(chore: Chore, transition: Chore.(me: Member, today: LocalDate) -> Chore): ChoreChange? {
         val (familyId, me) = context() ?: return null
-        val parents = uiState.value.members.values.filter { it.role == Role.PARENT }.map { it.id }.toSet()
+        val parents = uiState.value.members.values.parentIds()
         return changer.change(viewModelScope, familyId, me, parents, chore, transition)
     }
 

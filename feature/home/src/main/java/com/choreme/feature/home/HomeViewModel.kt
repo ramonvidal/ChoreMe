@@ -1,10 +1,12 @@
 package com.choreme.feature.home
 
+import com.choreme.core.model.parentIds
 import kotlinx.coroutines.flow.map
 import com.choreme.core.model.home.warmSeason
 import com.choreme.core.model.home.meteorShower
 import com.choreme.core.model.home.moonPhase
 import com.choreme.core.model.home.trashOut
+import com.choreme.core.model.home.finishedOn
 import com.choreme.core.model.home.membersAtHome
 import com.choreme.core.model.AnnouncementKind
 import com.choreme.core.model.Announcement
@@ -179,7 +181,7 @@ class HomeViewModel @Inject internal constructor(
     internal fun complete(chore: com.choreme.core.model.chore.Chore): ChoreChange? {
         val session = sessionNow.value ?: return null
         val me = membersNow.value.firstOrNull { it.id == session.memberId } ?: return null
-        val parents = membersNow.value.filter { it.role == Role.PARENT }.map { it.id }.toSet()
+        val parents = membersNow.value.parentIds()
         return changer.change(viewModelScope, session.familyId, me, parents, chore) { who, today -> complete(who, today) }
     }
 
@@ -226,7 +228,7 @@ class HomeViewModel @Inject internal constructor(
             meteors = meteorShower(today),
             warm = warmSeason(today),
             // For the little celebrations: what was finished today, and what is left.
-            doneToday = data.chores.count { it.lastDoneOn == today },
+            doneToday = finishedOn(data.chores, today),
             leftToday = timeline.choreCount,
             urgent = timeline.urgent.isNotEmpty(),
             occasion = occasionOn(today),

@@ -18,3 +18,6 @@ data class Member(
     /** Away people get no chore reminders, and aren't offered as "done by". */
     fun isAway(today: LocalDate): Boolean = awayUntil != null && !today.isAfter(awayUntil)
 }
+
+/** The parents' member ids: whose finishes need no approval, and who gets told about a kid's. */
+fun Collection<Member>.parentIds(): Set<String> = filter { it.role == Role.PARENT }.mapTo(mutableSetOf()) { it.id }

@@ -69,4 +69,14 @@ class RoomTest {
         assertEquals(RoomPhoto(byteArrayOf(1, 2, 3)), RoomPhoto(byteArrayOf(1, 2, 3)))
         assertTrue(RoomPhoto(byteArrayOf(1)) != RoomPhoto(byteArrayOf(2)))
     }
+
+    @Test
+    fun `a new frequency moves the next date from when it was last done`() {
+        val task = newRoomTask("b1", "Clean", ChoreTemplate.CLEAN_BATHROOM, everyDays = 7, lastDoneOn = today.minusDays(4), today = today)
+        val every10 = task.withFrequency(10)
+        assertEquals(Recurrence.EveryDays(10), every10.recurrence)
+        assertEquals(today.plusDays(6), every10.dueDate)
+        val never = newRoomTask("b1", "Clean", ChoreTemplate.CLEAN_BATHROOM, everyDays = 7, lastDoneOn = null, today = today)
+        assertEquals(today, never.withFrequency(3).dueDate)
+    }
 }

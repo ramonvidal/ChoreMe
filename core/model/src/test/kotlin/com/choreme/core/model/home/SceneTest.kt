@@ -136,6 +136,13 @@ class SceneTest {
         assertEquals(Gag.CONFETTI, celebrationFor(doneBefore = 1, doneNow = 2, leftNow = 3))
         assertEquals(Gag.FIREWORKS, celebrationFor(doneBefore = 2, doneNow = 3, leftNow = 0))
         assertEquals(null, celebrationFor(doneBefore = 2, doneNow = 2, leftNow = 0))
+        val today = LocalDate.of(2026, 11, 22)
+        val chores = listOf(
+            com.choreme.core.model.chore.Chore(id = "a", title = "A", dueDate = today, lastDoneOn = today),
+            com.choreme.core.model.chore.Chore(id = "b", title = "B", dueDate = today, lastDoneOn = today.minusDays(1)),
+            com.choreme.core.model.chore.Chore(id = "c", title = "C", dueDate = today),
+        )
+        assertEquals(1, finishedOn(chores, today))
     }
 
     @Test

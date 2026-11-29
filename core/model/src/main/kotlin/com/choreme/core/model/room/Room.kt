@@ -87,6 +87,15 @@ fun newRoomTask(
     )
 }
 
+/**
+ * The same room task coming round every [everyDays] days instead: the next date follows from when it was last done
+ * ("cleaned 4 days ago, now every 10 days" is due in 6); never done keeps its date.
+ */
+fun Chore.withFrequency(everyDays: Int): Chore = copy(
+    recurrence = Recurrence.EveryDays(everyDays),
+    dueDate = lastDoneOn?.plusDays(everyDays.toLong()) ?: dueDate,
+)
+
 /** A task worth suggesting when adding one to a room: a ready-made chore, how often, and its picture. */
 enum class TaskIdea(val template: ChoreTemplate, val everyDays: Int, val own: Boolean = false) {
     TIDY_UP(ChoreTemplate.TIDY_UP, 3),

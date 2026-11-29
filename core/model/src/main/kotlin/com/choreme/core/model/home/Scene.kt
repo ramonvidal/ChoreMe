@@ -222,6 +222,9 @@ private val BINS = setOf(
     com.choreme.core.model.chore.ChoreTemplate.RECYCLING,
 )
 
+/** How many chores were finished [today], what [celebrationFor] counts. */
+fun finishedOn(chores: List<com.choreme.core.model.chore.Chore>, today: LocalDate): Int = chores.count { it.lastDoneOn == today }
+
 /**
  * What the house does when chores get done: confetti when one more was finished today, and fireworks when that made
  * the day's list empty. [doneBefore] and [doneNow] count today's finishes; null when nothing new happened.

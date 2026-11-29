@@ -1,5 +1,7 @@
 package com.choreme.feature.chores
 
+import com.choreme.core.model.parentIds
+import com.choreme.core.model.room.withFrequency
 import com.choreme.core.chores.ChoreChange
 import com.choreme.core.chores.ChoreChanger
 import androidx.lifecycle.ViewModel
@@ -123,8 +125,7 @@ class RoomsViewModel @Inject internal constructor(
     internal fun setFrequency(task: Chore, everyDays: Int) {
         val s = session.value ?: return
         if (s.role != Role.PARENT || task.recurrence == Recurrence.EveryDays(everyDays)) return
-        val due = task.lastDoneOn?.plusDays(everyDays.toLong()) ?: task.dueDate
-        chores.save(s.familyId, s.memberId, task, task.copy(recurrence = Recurrence.EveryDays(everyDays), dueDate = due))
+        chores.save(s.familyId, s.memberId, task, task.withFrequency(everyDays))
     }
 
     internal fun deleteTask(task: Chore) {
@@ -150,7 +151,7 @@ class RoomsViewModel @Inject internal constructor(
     private fun change(task: Chore, transition: Chore.(me: Member, today: LocalDate) -> Chore): ChoreChange? {
         val s = session.value ?: return null
         val me = membersNow.value.firstOrNull { it.id == s.memberId } ?: return null
-        val parents = membersNow.value.filter { it.role == Role.PARENT }.map { it.id }.toSet()
+        val parents = membersNow.value.parentIds()
         return changer.change(viewModelScope, s.familyId, me, parents, task, transition)
     }
 
