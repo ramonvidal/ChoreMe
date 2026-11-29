@@ -518,12 +518,8 @@ feature/home,week_rain,,rain %1$d%%,chuva %1$d%%
 feature/home,weather_credit,,Weather data by Open-Meteo.com (CC BY 4.0),Dados do tempo: Open-Meteo.com (CC BY 4.0)
 feature/home,weather_close,,Close,Fechar
 feature/home,home_today,,Today,Hoje
-feature/home,home_open_chores,,Chores (%1$d),Corres (%1$d)
-feature/home,home_open_groceries,,Groceries (%1$d),Feira (%1$d)
 feature/home,home_chores,one,%d chore,%d corre
 feature/home,home_chores,other,%d chores,%d corres
-feature/home,home_urgent,one,%d urgent chore,%d corre urgente
-feature/home,home_urgent,other,%d urgent chores,%d corres urgentes
 feature/home,home_urgent_more,,and %d more,e mais %d
 feature/home,home_rooms,one,%d room task for you,%d tarefa de cômodo sua
 feature/home,home_rooms,other,%d room tasks for you,%d tarefas de cômodo suas
@@ -535,7 +531,6 @@ feature/home,home_timeline,,The day,O dia
 feature/home,home_yours,,For you today,Pra você hoje
 feature/home,home_done,,Done,Feito
 feature/home,home_done_undo,,Done: %1$s,Feito: %1$s
-feature/home,home_nudge_title,,Worth a look,Dê uma espiada
 feature/home,home_nudge,one,"%1$s: %2$s, %3$d day overdue and nobody on it","%1$s: %2$s, %3$d dia atrasado e ninguém nessa"
 feature/home,home_nudge,other,"%1$s: %2$s, %3$d days overdue and nobody on it","%1$s: %2$s, %3$d dias atrasado e ninguém nessa"
 feature/home,home_all_day,,All day,O dia todo
@@ -560,8 +555,11 @@ feature/home,gs_plan,,Plan,Planejar
 feature/home,gs_hide,,Hide this,Esconder isso
 feature/home,home_see_agenda,,Agenda ›,Agenda ›
 feature/home,home_see_week,,Week ›,Semana ›
-feature/home,home_urgent_groceries,one,%d essential missing,%d coisa essencial faltando
-feature/home,home_urgent_groceries,other,%d essentials missing,%d coisas essenciais faltando
+feature/home,home_tag_urgent,,Urgent,Urgente
+feature/home,home_tag_missing,,Missing,Faltando
+feature/home,home_take,,I'll take it,Pego
+feature/home,home_taken_undo,,Yours: %1$s,É seu: %1$s
+feature/home,home_day_free,,Nothing on the calendar,Nada na agenda
 feature/map,share_title,,Share my location,Dividir minha localização
 feature/map,share_body_off,,Off. The family can't see where you are.,Desligado. A família não vê onde você tá.
 feature/map,share_body_on,,"On. The family sees roughly where you are, updated every 15 minutes or so. Turn it off any time.","Ligado. A família vê mais ou menos onde você tá, atualizado de 15 em 15 minutos mais ou menos. Desligue quando quiser."

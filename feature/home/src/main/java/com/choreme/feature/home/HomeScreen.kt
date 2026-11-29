@@ -1,5 +1,8 @@
 package com.choreme.feature.home
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import com.choreme.core.ui.groceryName
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
@@ -151,6 +154,11 @@ internal fun HomeScreen(
                     }
                 },
                 onHideSetup = viewModel::hideSetup,
+                onTake = { chore ->
+                    viewModel.take(chore)?.let { change ->
+                        scope.launch { if (snackbar.offerUndo(context, R.string.home_taken_undo, chore.title)) viewModel.undo(change) }
+                    }
+                },
                 onDone = { chore ->
                     viewModel.complete(chore)?.let { change ->
                         scope.launch { if (snackbar.offerUndo(context, R.string.home_done_undo, chore.title)) viewModel.undo(change) }
@@ -179,6 +187,7 @@ internal fun HomeContent(
     onDone: (Chore) -> Unit = {},
     onOpenAgenda: () -> Unit = {},
     onOpenWeek: () -> Unit = {},
+    onTake: (Chore) -> Unit = {},
 ) {
     var showWeather by rememberSaveable { mutableStateOf(false) }
     var addMenu by remember { mutableStateOf(false) }
@@ -196,48 +205,28 @@ internal fun HomeContent(
             // The little house with the real weather, first.
             item(key = "weather") { HomeWeatherCard(state.weather, onClick = { showWeather = true }) }
 
-            if (timeline != null && timeline.urgent.isNotEmpty()) {
-                item(key = "urgent") { UrgentCard(timeline.urgent, onClick = onOpenChores) }
-            }
-
-        if (state.urgentGroceries.isNotEmpty()) {
-            item(key = "urgent-groceries") { UrgentGroceriesCard(state.urgentGroceries, onClick = onOpenGroceries) }
-        }
-
             if (setupSteps.isNotEmpty()) {
                 item(key = "setup") { GettingStartedCard(setupSteps, onSetupStep, onHideSetup) }
             }
 
             if (timeline != null) {
+                // The day, with what is urgent inside it (chores and essentials together); the counts of chores and
+                // groceries are on the tabs below, so they are not repeated here.
                 item(key = "day") {
                     HeroCard(
                         title = stringResource(R.string.home_today),
                         kicker = date,
                         line = summaryLine(timeline),
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            NosButton(
-                                stringResource(R.string.home_open_chores, timeline.choreCount),
-                                onOpenChores,
-                                Modifier.weight(1f),
-                                style = NosButtonStyle.Tonal,
-                            )
-                            NosButton(
-                                stringResource(R.string.home_open_groceries, timeline.groceriesToBuy),
-                                onOpenGroceries,
-                                Modifier.weight(1f),
-                                style = NosButtonStyle.Tonal,
-                            )
+                        if (timeline.urgent.isNotEmpty() || state.urgentGroceries.isNotEmpty()) {
+                            UrgentList(timeline.urgent, state.urgentGroceries, onOpenChores, onOpenGroceries)
                         }
                     }
                 }
-                if (state.yours.isNotEmpty()) {
+                // What this person took, and a late room nobody is on (to take with one tap).
+                if (state.yours.isNotEmpty() || state.nudge != null) {
                     item(key = "yours-title") { SectionLabel(stringResource(R.string.home_yours)) }
-                    item(key = "yours") { YoursCard(state.yours, onClick = onOpenChores, onDone = onDone) }
-                }
-                state.nudge?.let { nudge ->
-                    item(key = "nudge-title") { SectionLabel(stringResource(R.string.home_nudge_title)) }
-                    item(key = "nudge") { NudgeCard(nudge, onClick = onOpenChores) }
+                    item(key = "yours") { YoursCard(state.yours, state.nudge, onClick = onOpenChores, onDone = onDone, onTake = onTake) }
                 }
                 // The day's title, with the way to the other sub-tabs right where people look for "what's on".
             item(key = "timeline-title") {
@@ -318,7 +307,7 @@ private val FirstStep.action: Int
 
 /** Everything this person took, the house's chores and the tasks of the rooms together; a room task names its room. Tap opens Chores. */
 @Composable
-private fun YoursCard(tasks: List<YourTask>, onClick: () -> Unit, onDone: (Chore) -> Unit) {
+private fun YoursCard(tasks: List<YourTask>, nudge: RoomNudge?, onClick: () -> Unit, onDone: (Chore) -> Unit, onTake: (Chore) -> Unit) {
     NosCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         tasks.forEachIndexed { index, task ->
             if (index > 0) HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -337,71 +326,76 @@ private fun YoursCard(tasks: List<YourTask>, onClick: () -> Unit, onDone: (Chore
                 NosButton(stringResource(R.string.home_done), { onDone(task.chore) }, style = NosButtonStyle.Tonal)
             }
         }
+        // A late room that nobody is on: "Bathroom: Clean the toilet, 9 days overdue". Take it from here.
+        nudge?.let {
+            if (tasks.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ItemIcon(CoreUiR.drawable.ic_tab_rooms, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+                Text(
+                    pluralStringResource(R.plurals.home_nudge, it.daysLate, it.room.name, choreTitle(it.task.title), it.daysLate),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                NosButton(stringResource(R.string.home_take), { onTake(it.task) }, style = NosButtonStyle.Tonal)
+            }
+        }
     }
 }
 
-/** A room that is late and has nobody on it: "Bathroom: Clean the bathroom, 9 days overdue". Tap opens Chores. */
+/**
+ * Inside the day card: the urgent chores and the essentials that ran out, in one list, red so they aren't missed.
+ * A chore row opens Chores, a missing thing opens the grocery list.
+ */
 @Composable
-private fun NudgeCard(nudge: RoomNudge, onClick: () -> Unit) {
-    NosCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ItemIcon(CoreUiR.drawable.ic_tab_rooms, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+private fun UrgentList(chores: List<Chore>, groceries: List<String>, onOpenChores: () -> Unit, onOpenGroceries: () -> Unit) {
+    val rows = chores.map { Triple(R.string.home_tag_urgent, choreTitle(it.title), onOpenChores) } +
+        groceries.map { Triple(R.string.home_tag_missing, groceryName(it), onOpenGroceries) }
+    val shown = rows.take(MAX_URGENT_SHOWN)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(Color.White.copy(alpha = 0.55f))
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+    ) {
+        shown.forEachIndexed { index, (tag, title, open) ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.error.copy(alpha = 0.15f))
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = open).padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(tag),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onError,
+                    modifier = Modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.error).padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+                Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, maxLines = 1, modifier = Modifier.weight(1f))
+                Text("›", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+            }
+        }
+        if (rows.size > shown.size) {
             Text(
-                pluralStringResource(R.plurals.home_nudge, nudge.daysLate, nudge.room.name, choreTitle(nudge.task.title), nudge.daysLate),
-                style = MaterialTheme.typography.bodyMedium,
+                stringResource(R.string.home_urgent_more, rows.size - shown.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(bottom = 6.dp),
             )
-        }
-    }
-}
-
-/** Essentials that ran out ("Missing: nappies, milk"), red like urgent chores. Tap opens the grocery list. */
-@Composable
-private fun UrgentGroceriesCard(names: List<String>, onClick: () -> Unit) {
-    val shown = names.map { groceryName(it) }
-    Card(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ItemIcon(CoreUiR.drawable.ic_shopping_cart, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.error)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(pluralStringResource(R.plurals.home_urgent_groceries, names.size, names.size), style = MaterialTheme.typography.titleMedium)
-                Text(shown.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    }
-}
-
-/** The chores marked urgent, red and first under the weather, so they are not missed. Tap to open the Chores tab. */
-@Composable
-private fun UrgentCard(urgent: List<Chore>, onClick: () -> Unit) {
-    val shown = urgent.take(MAX_URGENT_SHOWN)
-    Card(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ItemIcon(CoreUiR.drawable.ic_priority_high, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.error)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(pluralStringResource(R.plurals.home_urgent, urgent.size, urgent.size), style = MaterialTheme.typography.titleMedium)
-                shown.forEach { Text(choreTitle(it.title), style = MaterialTheme.typography.bodyMedium) }
-                if (urgent.size > shown.size) Text(stringResource(R.string.home_urgent_more, urgent.size - shown.size), style = MaterialTheme.typography.bodySmall)
-            }
         }
     }
 }
 
 private const val MAX_URGENT_SHOWN = 3
 
+/** The day in one line: its events and the room tasks this person took (chores and groceries are counted on their tabs). */
 @Composable
 private fun summaryLine(timeline: DayTimeline): String = listOfNotNull(
-    pluralStringResource(R.plurals.home_chores, timeline.choreCount, timeline.choreCount),
+    pluralStringResource(R.plurals.home_events, timeline.eventCount, timeline.eventCount).takeIf { timeline.eventCount > 0 },
     // Only the room tasks this person took; free ones live inside Rooms.
-    pluralStringResource(R.plurals.home_rooms, timeline.roomTasks, timeline.roomTasks)
-        .takeIf { timeline.roomTasks > 0 },
-    pluralStringResource(R.plurals.home_events, timeline.eventCount, timeline.eventCount),
-    pluralStringResource(R.plurals.home_groceries, timeline.groceriesToBuy, timeline.groceriesToBuy),
-).joinToString(" · ")
+    pluralStringResource(R.plurals.home_rooms, timeline.roomTasks, timeline.roomTasks).takeIf { timeline.roomTasks > 0 },
+).joinToString(" · ").ifEmpty { stringResource(R.string.home_day_free) }
 
 /** All-day things first, then the events and trips in the order of the day. */
 @Composable

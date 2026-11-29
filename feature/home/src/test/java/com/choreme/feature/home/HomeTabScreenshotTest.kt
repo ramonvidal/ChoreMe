@@ -119,12 +119,16 @@ class HomeTabScreenshotTest {
         shoot("tab-home", state, dark = false)
         compose.onAllNodesWithText("Today").assertCountEquals(2)
         compose.onNodeWithText("Dentist: Mia").assertExists()
-        compose.onNodeWithText("2 urgent chores").assertExists()
+        // The urgent chores and the missing essential, in one list inside the day card.
+        compose.onAllNodesWithText("Urgent").assertCountEquals(2)
         compose.onNodeWithText("Water leak under the sink").assertExists()
-        compose.onNodeWithText("1 essential missing").assertExists()
+        compose.onNodeWithText("Missing").assertExists()
+        compose.onNodeWithText("Nappies").assertExists()
+        // No buttons repeating the counts the tabs already show.
+        compose.onAllNodesWithText("Chores (4)").assertCountEquals(0)
         // The gym trip shows once (in the day list), not again on the weather card.
         compose.onAllNodesWithText("Gym", substring = true).assertCountEquals(1)
-        compose.onNodeWithText("4 chores · 2 room tasks for you", substring = true).assertExists()
+        compose.onNodeWithText("2 events · 2 room tasks for you").assertExists()
         compose.onNodeWithText("Grandma visits").assertExists()
         // What this person took, with the room of a room task, and a late room nobody is on.
         compose.onNodeWithText("For you today").assertExists()
@@ -192,5 +196,33 @@ class HomeTabScreenshotTest {
         org.junit.Assert.assertEquals(listOf("Water the plants"), done)
         compose.onNodeWithText("Agenda ›", substring = true).performScrollTo().performClick()
         org.junit.Assert.assertEquals(1, agenda)
+    }
+
+    /** The day card's urgent rows lead to their tab; a late room nobody is on can be taken from Casa. */
+    @Test
+    fun urgentRowsAndTakingARoomTask() {
+        var chores = 0
+        var groceries = 0
+        val taken = mutableListOf<String>()
+        compose.setContent {
+            ChoreMeTheme(darkTheme = false, dynamicColor = false) {
+                Surface(Modifier.fillMaxSize()) {
+                    HomeContent(
+                        state,
+                        onOpenChores = { chores++ },
+                        onAddChore = {},
+                        onOpenGroceries = { groceries++ },
+                        onAddEvent = {},
+                        onTake = { taken += it.title },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("Nappies").performScrollTo().performClick()
+        org.junit.Assert.assertEquals(1, groceries)
+        compose.onNodeWithText("Fix the fuse").performScrollTo().performClick()
+        org.junit.Assert.assertEquals(1, chores)
+        compose.onNodeWithText("I'll take it").performScrollTo().performClick()
+        org.junit.Assert.assertEquals(listOf("Clean the toilet"), taken)
     }
 }

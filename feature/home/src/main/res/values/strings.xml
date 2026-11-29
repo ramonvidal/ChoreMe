@@ -42,15 +42,9 @@
     <string name="weather_credit">Weather data by Open-Meteo.com (CC BY 4.0)</string>
     <string name="weather_close">Close</string>
     <string name="home_today">Today</string>
-    <string name="home_open_chores">Chores (%1$d)</string>
-    <string name="home_open_groceries">Groceries (%1$d)</string>
     <plurals name="home_chores">
         <item quantity="one">%d chore</item>
         <item quantity="other">%d chores</item>
-    </plurals>
-    <plurals name="home_urgent">
-        <item quantity="one">%d urgent chore</item>
-        <item quantity="other">%d urgent chores</item>
     </plurals>
     <string name="home_urgent_more">and %d more</string>
     <plurals name="home_rooms">
@@ -69,7 +63,6 @@
     <string name="home_yours">For you today</string>
     <string name="home_done">Done</string>
     <string name="home_done_undo">Done: %1$s</string>
-    <string name="home_nudge_title">Worth a look</string>
     <plurals name="home_nudge">
         <item quantity="one">%1$s: %2$s, %3$d day overdue and nobody on it</item>
         <item quantity="other">%1$s: %2$s, %3$d days overdue and nobody on it</item>
@@ -96,8 +89,9 @@
     <string name="gs_hide">Hide this</string>
     <string name="home_see_agenda">Agenda ›</string>
     <string name="home_see_week">Week ›</string>
-    <plurals name="home_urgent_groceries">
-        <item quantity="one">%d essential missing</item>
-        <item quantity="other">%d essentials missing</item>
-    </plurals>
+    <string name="home_tag_urgent">Urgent</string>
+    <string name="home_tag_missing">Missing</string>
+    <string name="home_take">I\'ll take it</string>
+    <string name="home_taken_undo">Yours: %1$s</string>
+    <string name="home_day_free">Nothing on the calendar</string>
 </resources>

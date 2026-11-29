@@ -13,6 +13,7 @@ import com.choreme.core.model.Announcement
 import com.choreme.core.data.AnnouncementRepository
 import com.choreme.core.model.grocery.urgentToBuy
 import com.choreme.core.model.chore.complete
+import com.choreme.core.model.chore.claim
 import com.choreme.core.chores.ChoreChange
 import com.choreme.core.chores.ChoreChanger
 import androidx.lifecycle.ViewModel
@@ -183,6 +184,14 @@ class HomeViewModel @Inject internal constructor(
         val me = membersNow.value.firstOrNull { it.id == session.memberId } ?: return null
         val parents = membersNow.value.parentIds()
         return changer.change(viewModelScope, session.familyId, me, parents, chore) { who, today -> complete(who, today) }
+    }
+
+    /** "I'll take it" on a late room task nobody is on, from Casa. What changed, for Undo. */
+    internal fun take(chore: com.choreme.core.model.chore.Chore): ChoreChange? {
+        val session = sessionNow.value ?: return null
+        val me = membersNow.value.firstOrNull { it.id == session.memberId } ?: return null
+        if (chore.status != com.choreme.core.model.chore.ChoreStatus.OPEN) return null
+        return changer.change(viewModelScope, session.familyId, me, membersNow.value.parentIds(), chore) { who, _ -> claim(who) }
     }
 
     internal fun undo(change: ChoreChange) {
