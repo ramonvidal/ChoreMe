@@ -360,7 +360,7 @@ private fun UrgentList(chores: List<Chore>, groceries: List<String>, onOpenChore
             .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         shown.forEachIndexed { index, (tag, title, open) ->
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.error.copy(alpha = 0.15f))
+            if (index > 0) HorizontalDivider(color = UrgentRed.copy(alpha = 0.15f))
             Row(
                 Modifier.fillMaxWidth().clickable(onClick = open).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -369,23 +369,26 @@ private fun UrgentList(chores: List<Chore>, groceries: List<String>, onOpenChore
                 Text(
                     stringResource(tag),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onError,
-                    modifier = Modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.error).padding(horizontal = 6.dp, vertical = 2.dp),
+                    color = Color.White,
+                    modifier = Modifier.clip(MaterialTheme.shapes.small).background(UrgentRed).padding(horizontal = 6.dp, vertical = 2.dp),
                 )
-                Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, maxLines = 1, modifier = Modifier.weight(1f))
-                Text("›", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+                Text(title, style = MaterialTheme.typography.bodyMedium, color = UrgentRed, maxLines = 1, modifier = Modifier.weight(1f))
+                Text("›", style = MaterialTheme.typography.bodyLarge, color = UrgentRed)
             }
         }
         if (rows.size > shown.size) {
             Text(
                 stringResource(R.string.home_urgent_more, rows.size - shown.size),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                color = UrgentRed,
                 modifier = Modifier.padding(bottom = 6.dp),
             )
         }
     }
 }
+
+/** The day card is the same yellow in light and dark, so its red is fixed too (the theme's dark-mode red is pale pink). */
+private val UrgentRed = Color(0xFF8C1D18)
 
 private const val MAX_URGENT_SHOWN = 3
 
