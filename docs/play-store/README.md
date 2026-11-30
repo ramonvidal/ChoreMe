@@ -62,3 +62,23 @@ policy URL is the one from step 4.
 ## Later versions
 Raise nothing by hand: the version code is the CI run number. Push, download the new bundle, upload
 it to the track you want. Play does the updating on people's phones.
+
+## Automatic uploads to internal testing
+With the `PLAY_SERVICE_ACCOUNT_JSON` secret, every build of the release branch is sent to the
+**internal testing** track by itself, with the notes in `whatsnew/` (keep them under 500 characters).
+Without the secret nothing changes: download `NosCorre.aab` from the release page and upload by hand.
+
+1. The very first version of the app must be uploaded by hand (Google's rule); after that, the API can.
+2. [Google Cloud Console](https://console.cloud.google.com/) (the Firebase project is fine):
+   *APIs & Services > Library*, enable **Google Play Android Developer API**.
+3. *IAM & Admin > Service accounts > Create service account* (e.g. `github-play-upload`, no roles),
+   then on it *Keys > Add key > Create new key > JSON*. A `.json` file downloads.
+4. Play Console, *Users and permissions > Invite new users*: the service account's e-mail. Under
+   *App permissions* add Nos Corre! with **Release apps to testing tracks**. Send the invite.
+5. GitHub, *Settings > Secrets and variables > Actions > New repository secret*:
+   `PLAY_SERVICE_ACCOUNT_JSON`, with the whole content of the `.json` file. Then delete the file.
+6. Run the build again (*Actions > Android build > Run workflow*, the release branch).
+
+If the app was never published, Google only takes **draft** releases: CI then sends a draft, and
+*Internal testing > Edit release > Start rollout* makes it live. A failed send turns the run red;
+the GitHub release is published either way.

@@ -143,6 +143,56 @@ jobs:
           gh release delete latest --cleanup-tag --yes || true
           gh release list --limit 100 --json tagName --jq '.[3:][].tagName' | xargs -r -n1 gh release delete --cleanup-tag --yes
 
+      # Sends the bundle to Google Play's internal testing track, so the family's phones get it from the store.
+      # Needs the PLAY_SERVICE_ACCOUNT_JSON secret (see docs/play-store/README.md, "Automatic uploads");
+      # without it this is skipped and the bundle is uploaded by hand as before.
+      - name: Check for the Google Play upload key
+        id: play
+        if: github.event_name != 'pull_request' && github.ref_name == 'claude/family-org-android-app-sdu50s'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] && ls app/build/outputs/bundle/playRelease/*.aab >/dev/null 2>&1; then
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No PLAY_SERVICE_ACCOUNT_JSON secret (or no bundle), so nothing was sent to Google Play."
+          fi
+
+      - name: Send to Google Play internal testing
+        id: play_upload
+        if: steps.play.outputs.upload == 'true'
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.punyplatypus.noscorre
+          releaseFiles: app/build/outputs/bundle/playRelease/*.aab
+          track: internal
+          status: completed
+          whatsNewDirectory: docs/play-store/whatsnew
+
+      # An app that was never published yet only takes draft releases: send it as a draft then,
+      # to be rolled out with one tap in Play Console.
+      - name: Send to Google Play internal testing (as a draft)
+        id: play_draft
+        if: steps.play.outputs.upload == 'true' && steps.play_upload.outcome == 'failure'
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.punyplatypus.noscorre
+          releaseFiles: app/build/outputs/bundle/playRelease/*.aab
+          track: internal
+          status: draft
+          whatsNewDirectory: docs/play-store/whatsnew
+
+      # The GitHub release above is out either way; a failed send to Google Play still turns the run red.
+      - name: Check the Google Play upload went through
+        if: steps.play.outputs.upload == 'true' && steps.play_upload.outcome == 'failure' && steps.play_draft.outcome == 'failure'
+        run: |
+          echo "::error::Sending the bundle to Google Play failed; see the two steps above (the service account's access in Play Console is the usual cause)."
+          exit 1
+
   firestore-rules:
     runs-on: ubuntu-latest
     timeout-minutes: 15
