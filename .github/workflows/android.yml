@@ -152,11 +152,22 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          if [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] && ls app/build/outputs/bundle/playRelease/*.aab >/dev/null 2>&1; then
-            echo "upload=true" >> "$GITHUB_OUTPUT"
-          else
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ] || ! ls app/build/outputs/bundle/playRelease/*.aab >/dev/null 2>&1; then
             echo "::notice::No PLAY_SERVICE_ACCOUNT_JSON secret (or no bundle), so nothing was sent to Google Play."
+            exit 0
           fi
+          # Written back as clean JSON: a key pasted from a phone often has real line breaks inside
+          # "private_key" where the file has \n, which strict JSON readers refuse.
+          key="$RUNNER_TEMP/play-service-account.json"
+          python3 - "$key" <<'PY'
+          import json, os, sys
+          data = json.loads(os.environ["PLAY_SERVICE_ACCOUNT_JSON"], strict=False)
+          with open(sys.argv[1], "w") as f:
+              json.dump(data, f)
+          PY
+          chmod 600 "$key"
+          echo "upload=true" >> "$GITHUB_OUTPUT"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
 
       - name: Send to Google Play internal testing
         id: play_upload
@@ -164,10 +175,10 @@ jobs:
         continue-on-error: true
         uses: r0adkll/upload-google-play@v1
         with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJson: ${{ steps.play.outputs.key }}
           packageName: com.punyplatypus.noscorre
           releaseFiles: app/build/outputs/bundle/playRelease/*.aab
-          track: internal
+          tracks: internal
           status: completed
           whatsNewDirectory: docs/play-store/whatsnew
 
@@ -179,10 +190,10 @@ jobs:
         continue-on-error: true
         uses: r0adkll/upload-google-play@v1
         with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJson: ${{ steps.play.outputs.key }}
           packageName: com.punyplatypus.noscorre
           releaseFiles: app/build/outputs/bundle/playRelease/*.aab
-          track: internal
+          tracks: internal
           status: draft
           whatsNewDirectory: docs/play-store/whatsnew
 
@@ -192,6 +203,10 @@ jobs:
         run: |
           echo "::error::Sending the bundle to Google Play failed; see the two steps above (the service account's access in Play Console is the usual cause)."
           exit 1
+
+      - name: Remove the Google Play key file
+        if: always() && steps.play.outputs.key != ''
+        run: rm -f "${{ steps.play.outputs.key }}"
 
   firestore-rules:
     runs-on: ubuntu-latest
