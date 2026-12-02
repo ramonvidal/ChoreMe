@@ -58,7 +58,7 @@ fun easterSunday(year: Int): LocalDate {
 
 /**
  * The occasion [date] belongs to, or null on an ordinary day. Halloween from 25 October, the Children's Day on 12
- * October (the week before), Christmas from 8 December, New Year from the 26th to 2 January, Easter the week before the
+ * October (the week before), Christmas from 1 December, New Year from the 26th to 2 January, Easter the week before the
  * Sunday, Carnival from the Friday before Ash Wednesday, and São João (Festa Junina, big in Bahia) from 13 to 29 June.
  * Also Bahia's own: the Lavagem do Bonfim (its Thursday and the two days before), Iemanjá (1 and 2 February) and the
  * 2 de Julho (1 and 2 July); Mother's and Father's Day (their weekend) and the first week of spring (22 to 28 September).
@@ -72,7 +72,7 @@ fun occasionOn(date: LocalDate): Occasion? {
         date in easter.minusDays(7)..easter -> Occasion.EASTER
         md in 1006..1012 -> Occasion.CHILDRENS_DAY
         md in 1025..1031 -> Occasion.HALLOWEEN
-        md in 1208..1225 -> Occasion.CHRISTMAS
+        md in 1201..1225 -> Occasion.CHRISTMAS
         md >= 1226 || md <= 102 -> Occasion.NEW_YEAR
         md in 613..629 -> Occasion.SAO_JOAO
         date in bonfimDay(date.year).minusDays(2)..bonfimDay(date.year) -> Occasion.BONFIM

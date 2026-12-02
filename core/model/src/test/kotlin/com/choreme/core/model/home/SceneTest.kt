@@ -26,6 +26,9 @@ class SceneTest {
         assertEquals(Occasion.HALLOWEEN, occasionOn(LocalDate.of(2026, 10, 31)))
         assertEquals(Occasion.CHILDRENS_DAY, occasionOn(LocalDate.of(2026, 10, 12)))
         assertEquals(Occasion.CHRISTMAS, occasionOn(LocalDate.of(2026, 12, 24)))
+        // The whole of December up to Christmas Day, from the 1st.
+        assertEquals(Occasion.CHRISTMAS, occasionOn(LocalDate.of(2026, 12, 1)))
+        assertNull(occasionOn(LocalDate.of(2026, 11, 30)))
         assertEquals(Occasion.NEW_YEAR, occasionOn(LocalDate.of(2026, 12, 31)))
         assertEquals(Occasion.NEW_YEAR, occasionOn(LocalDate.of(2027, 1, 1)))
         assertEquals(Occasion.EASTER, occasionOn(LocalDate.of(2026, 4, 3)))
