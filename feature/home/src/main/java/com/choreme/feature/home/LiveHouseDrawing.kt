@@ -447,7 +447,7 @@ internal fun drawYard(p: Px, s: SceneInput, t: Float) {
  * a star on top and presents at its foot. Snow on its branches when it snows.
  */
 private fun drawChristmasTree(p: Px, s: SceneInput, t: Float) {
-    val cx = 152f
+    val cx = 150f
     val base = GY + 9f
     val snow = s.sky == Sky.SNOW
     val night = s.dark()
@@ -483,7 +483,7 @@ private fun drawChristmasTree(p: Px, s: SceneInput, t: Float) {
     val top = base - 24
     p.r(cx, top, 1f, 3f, star); p.r(cx - 1, top + 1, 3f, 1f, star)
     if (sin(t * 3) > 0f) { p.r(cx - 2, top + 1, 1f, 1f, star, 0.6f); p.r(cx + 2, top + 1, 1f, 1f, star, 0.6f); p.r(cx, top - 1, 1f, 1f, star, 0.6f) }
-    if (night) p.r(cx - 3, top - 2, 7f, 7f, star, 0.15f)
+    if (night) p.r(cx - 2, top - 1, 5f, 5f, star, 0.12f)
     // presents at its foot
     p.r(cx - 7, base - 3, 4f, 3f, Color(0xFFE63946)); p.r(cx - 6, base - 3, 1f, 3f, Color(0xFFFFD84A))
     p.r(cx + 3, base - 4, 5f, 4f, Color(0xFF4EA8DE)); p.r(cx + 5, base - 4, 1f, 4f, Color.White)
