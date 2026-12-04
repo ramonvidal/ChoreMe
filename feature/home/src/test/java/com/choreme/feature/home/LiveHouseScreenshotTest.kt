@@ -65,6 +65,8 @@ class LiveHouseScreenshotTest {
         listOf(
             scene(22f, occasion = Occasion.HALLOWEEN) to (Gag.GHOST to 0.5f),
             scene(21f, Sky.SNOW, Occasion.CHRISTMAS) to (Gag.SLEIGH to 0.5f),
+            scene(11f, occasion = Occasion.CHRISTMAS) to (null to 0f),
+            scene(22f, occasion = Occasion.CHRISTMAS) to (null to 0f),
             scene(11f, occasion = Occasion.EASTER) to (Gag.BUNNY to 0.7f),
             scene(15f, occasion = Occasion.CARNIVAL) to (Gag.CONFETTI to 0.3f),
             scene(22f, occasion = Occasion.SAO_JOAO) to (Gag.FIREWORKS to 0.45f),
