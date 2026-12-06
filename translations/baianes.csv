@@ -769,3 +769,6 @@ feature/widget,widget_out_of,,Out of…,Acabou…
 feature/widget,widget_open,,Open,Abrir
 feature/widget,widget_not_set_up,,Open Nos Corre! to join your family,Abra o Nos Corre! pra entrar na sua família
 feature/widget,widget_done,,Mark %1$s done,Marcar %1$s como feito
+feature/widget,widget_missing,,Missing: %1$s,Faltando: %1$s
+feature/widget,widget_to_approve,one,%d waiting for your OK,%d esperando seu OK
+feature/widget,widget_to_approve,other,%d waiting for your OK,%d esperando seu OK

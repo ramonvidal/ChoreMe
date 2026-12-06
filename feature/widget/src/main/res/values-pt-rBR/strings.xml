@@ -11,4 +11,9 @@
     <string name="widget_open">Abrir</string>
     <string name="widget_not_set_up">Abra o Nos Corre! pra entrar na sua família</string>
     <string name="widget_done">Marcar %1$s como feito</string>
+    <string name="widget_missing">Faltando: %1$s</string>
+    <plurals name="widget_to_approve">
+        <item quantity="one">%d esperando seu OK</item>
+        <item quantity="other">%d esperando seu OK</item>
+    </plurals>
 </resources>

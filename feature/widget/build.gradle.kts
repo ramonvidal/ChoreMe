@@ -1,6 +1,7 @@
 // The home-screen widget: what needs doing, and a shortcut to the grocery list.
 plugins {
     id("choreme.android.feature")
+    id("choreme.android.compose.tests")
 }
 
 android {
@@ -15,4 +16,6 @@ dependencies {
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.startup)
     implementation(libs.androidx.lifecycle.process)
+    // Checks what the widget shows at each size, on the plain JVM (Robolectric).
+    testImplementation(libs.androidx.glance.appwidget.testing)
 }

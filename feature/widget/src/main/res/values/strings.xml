@@ -9,4 +9,9 @@
     <string name="widget_open">Open</string>
     <string name="widget_not_set_up">Open Nos Corre! to join your family</string>
     <string name="widget_done">Mark %1$s done</string>
+    <string name="widget_missing">Missing: %1$s</string>
+    <plurals name="widget_to_approve">
+        <item quantity="one">%d waiting for your OK</item>
+        <item quantity="other">%d waiting for your OK</item>
+    </plurals>
 </resources>

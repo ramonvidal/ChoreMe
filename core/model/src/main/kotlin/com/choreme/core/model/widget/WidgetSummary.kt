@@ -1,0 +1,55 @@
+package com.choreme.core.model.widget
+
+import com.choreme.core.model.Role
+import com.choreme.core.model.chore.Chore
+import com.choreme.core.model.chore.buildTodayBoard
+import com.choreme.core.model.grocery.GroceryItem
+import com.choreme.core.model.grocery.groceriesToBuy
+import com.choreme.core.model.grocery.urgentToBuy
+import java.time.LocalDate
+
+/** What the home-screen widget shows, worked out the same way as the app's tabs. */
+data class WidgetSummary(
+    /** Chores this person took that are due by today. */
+    val mine: List<Chore>,
+    /** Due by today and nobody's yet: urgent first, then the oldest. */
+    val toDo: List<Chore>,
+    /** For parents: finished by a kid, waiting for their OK. Always 0 for kids. */
+    val toApprove: Int,
+    /** On the grocery list. */
+    val toBuy: Int,
+    /** Essentials that ran out, by name. */
+    val missing: List<String>,
+) {
+    /** Everything there is to do, yours first. */
+    val all: List<Chore> get() = mine + toDo
+    val count: Int get() = mine.size + toDo.size
+}
+
+/**
+ * The widget's view of the family. [hidden] are chores just ticked on the widget, left out at once while the change
+ * is saved, so the tap shows straight away.
+ */
+fun widgetSummary(
+    chores: List<Chore>,
+    groceries: List<GroceryItem>,
+    today: LocalDate,
+    memberId: String,
+    role: Role,
+    hidden: Set<String> = emptySet(),
+): WidgetSummary {
+    val board = buildTodayBoard(chores.filter { it.id !in hidden }, today, memberId)
+    return WidgetSummary(
+        mine = board.mine,
+        toDo = board.toDo,
+        toApprove = if (role == Role.PARENT) board.awaitingApproval.size else 0,
+        toBuy = groceries.groceriesToBuy(),
+        missing = groceries.urgentToBuy().map { it.name },
+    )
+}
+
+/** How many chore rows fit in a widget this many dp tall: none below a small one, then about one every 28 dp. */
+fun widgetRows(heightDp: Float): Int = when {
+    heightDp < 100f -> 1
+    else -> ((heightDp - 76f) / 28f).toInt().coerceIn(1, 8)
+}
