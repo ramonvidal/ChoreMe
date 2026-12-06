@@ -8,7 +8,7 @@ import com.choreme.core.model.grocery.groceriesToBuy
 import com.choreme.core.model.grocery.urgentToBuy
 import java.time.LocalDate
 
-/** What the home-screen widget shows, worked out the same way as the app's tabs. */
+/** What the home-screen widget shows, worked out the same way as the app's tabs (without the rooms' tasks). */
 data class WidgetSummary(
     /** Chores this person took that are due by today. */
     val mine: List<Chore>,
@@ -38,7 +38,8 @@ fun widgetSummary(
     role: Role,
     hidden: Set<String> = emptySet(),
 ): WidgetSummary {
-    val board = buildTodayBoard(chores.filter { it.id !in hidden }, today, memberId)
+    // The house's chores only, like the Corres tab: the rooms' tasks live in Cômodos, not on the home screen.
+    val board = buildTodayBoard(chores.filter { it.id !in hidden && it.roomId == null }, today, memberId)
     return WidgetSummary(
         mine = board.mine,
         toDo = board.toDo,

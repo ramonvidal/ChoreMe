@@ -57,4 +57,11 @@ class WidgetSummaryTest {
         assertEquals(3, widgetRows(180f))
         assertEquals(8, widgetRows(600f))
     }
+
+    @Test
+    fun `the rooms' tasks stay off the widget`() {
+        val withRoom = chores + Chore(id = "room", title = "Clean the toilet", dueDate = today, roomId = "bathroom") +
+            Chore(id = "myroom", title = "Mop", dueDate = today, status = ChoreStatus.CLAIMED, claimedBy = "me", roomId = "kitchen")
+        assertEquals(listOf("mine", "leak", "open"), widgetSummary(withRoom, groceries, today, "me", Role.PARENT).all.map { it.id })
+    }
 }

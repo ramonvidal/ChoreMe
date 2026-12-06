@@ -201,7 +201,7 @@ internal fun Content(context: Context, data: WidgetData) {
     }
 }
 
-/** One chore: its picture (red when urgent, green when it's yours), its name, its room's tag, and the Done tick. */
+/** One chore: its picture (red when urgent, green when it's yours), its name and the Done tick. */
 @Composable
 private fun ChoreRow(context: Context, chore: Chore, mine: Boolean) {
     Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -228,14 +228,6 @@ private fun ChoreRow(context: Context, chore: Chore, mine: Boolean) {
             ),
             modifier = GlanceModifier.defaultWeight(),
         )
-        // A task that belongs to a room says so.
-        if (chore.roomId != null) {
-            Text(
-                context.getString(com.choreme.core.ui.R.string.room_tag),
-                maxLines = 1,
-                style = TextStyle(fontSize = 11.sp, color = GlanceTheme.colors.onSurfaceVariant),
-            )
-        }
         // Done from here: a parent's counts at once, a kid's goes to a parent (as in the app).
         Spacer(GlanceModifier.width(6.dp))
         Image(
