@@ -49,8 +49,11 @@ fun widgetSummary(
     )
 }
 
-/** How many chore rows fit in a widget this many dp tall: none below a small one, then about one every 28 dp. */
+/**
+ * How many chore rows fit in a widget this many dp tall: one in a small widget, then one for every 48 dp (rows are
+ * as tall as a thumb-sized Done button) after the title and the bottom row.
+ */
 fun widgetRows(heightDp: Float): Int = when {
-    heightDp < 100f -> 1
-    else -> ((heightDp - 76f) / 28f).toInt().coerceIn(1, 8)
+    heightDp < 110f -> 1
+    else -> ((heightDp - 100f) / 48f).toInt().coerceIn(1, 6)
 }

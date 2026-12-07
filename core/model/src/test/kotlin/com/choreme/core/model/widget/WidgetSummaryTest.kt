@@ -53,9 +53,9 @@ class WidgetSummaryTest {
     @Test
     fun `rows grow with the widget's height`() {
         assertEquals(1, widgetRows(80f))
-        assertEquals(1, widgetRows(110f))
-        assertEquals(3, widgetRows(180f))
-        assertEquals(8, widgetRows(600f))
+        assertEquals(1, widgetRows(120f))
+        assertEquals(3, widgetRows(260f))
+        assertEquals(6, widgetRows(600f))
     }
 
     @Test

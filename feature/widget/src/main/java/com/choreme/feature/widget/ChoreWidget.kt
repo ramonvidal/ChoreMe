@@ -16,7 +16,7 @@ import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.Button
+import androidx.glance.layout.Box
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -181,7 +181,21 @@ internal fun Content(context: Context, data: WidgetData) {
         if (summary != null && !small) {
             Spacer(GlanceModifier.defaultWeight())
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Button(context.getString(R.string.widget_out_of), onClick = actionStartActivity(openGroceries))
+                // Big enough for a thumb, like the Done buttons.
+                Box(
+                    GlanceModifier
+                        .height(DONE_SIZE_DP.dp)
+                        .cornerRadius((DONE_SIZE_DP / 2).dp)
+                        .background(GlanceTheme.colors.primary)
+                        .padding(horizontal = 18.dp)
+                        .clickable(actionStartActivity(openGroceries)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        context.getString(R.string.widget_out_of),
+                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onPrimary),
+                    )
+                }
                 Spacer(GlanceModifier.width(8.dp))
                 when {
                     // Essentials that ran out first, in red, like on Casa.
@@ -208,7 +222,7 @@ private fun ChoreRow(context: Context, chore: Chore, mine: Boolean) {
         Image(
             provider = ImageProvider(chore.template.icon),
             contentDescription = null,
-            modifier = GlanceModifier.size(16.dp),
+            modifier = GlanceModifier.size(20.dp),
             colorFilter = ColorFilter.tint(
                 when {
                     chore.urgent -> GlanceTheme.colors.error
@@ -222,7 +236,7 @@ private fun ChoreRow(context: Context, chore: Chore, mine: Boolean) {
             ChoreNames.shown(context, chore.title),
             maxLines = 1,
             style = TextStyle(
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 fontWeight = if (mine || chore.urgent) FontWeight.Medium else FontWeight.Normal,
                 color = if (chore.urgent) GlanceTheme.colors.error else GlanceTheme.colors.onSurface,
             ),
@@ -230,17 +244,30 @@ private fun ChoreRow(context: Context, chore: Chore, mine: Boolean) {
         )
         // Done from here: a parent's counts at once, a kid's goes to a parent (as in the app).
         Spacer(GlanceModifier.width(6.dp))
-        Image(
-            provider = ImageProvider(com.choreme.core.ui.R.drawable.ic_check_circle),
-            contentDescription = context.getString(R.string.widget_done, ChoreNames.shown(context, chore.title)),
-            modifier = GlanceModifier.size(26.dp).padding(1.dp).clickable(actionRunCallback<DoneAction>(actionParametersOf(CHORE_ID to chore.id))),
-            colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
-        )
+        // A big round button, easy to hit with a thumb (Android asks for 48 dp; the row around it makes up the rest).
+        Box(
+            GlanceModifier
+                .size(DONE_SIZE_DP.dp)
+                .cornerRadius((DONE_SIZE_DP / 2).dp)
+                .background(GlanceTheme.colors.primaryContainer)
+                .clickable(actionRunCallback<DoneAction>(actionParametersOf(CHORE_ID to chore.id))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                provider = ImageProvider(com.choreme.core.ui.R.drawable.ic_check_circle),
+                contentDescription = context.getString(R.string.widget_done, ChoreNames.shown(context, chore.title)),
+                modifier = GlanceModifier.size(26.dp),
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer),
+            )
+        }
     }
 }
 
 /** Below this height the widget is one row tall: the count and the next chore only. */
-private const val SMALL_HEIGHT_DP = 100f
+private const val SMALL_HEIGHT_DP = 110f
+
+/** The Done buttons and Out of…: round, and big enough for a thumb. */
+private const val DONE_SIZE_DP = 44
 
 private val CHORE_ID = ActionParameters.Key<String>("choreId")
 

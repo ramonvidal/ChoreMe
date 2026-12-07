@@ -35,7 +35,7 @@ class ChoreWidgetTest {
     @Test
     fun `a large widget shows the count, every chore, what waits for an OK and what's missing`() = runGlanceAppWidgetUnitTest {
         setContext(ApplicationProvider.getApplicationContext())
-        setAppWidgetSize(DpSize(300.dp, 260.dp))
+        setAppWidgetSize(DpSize(300.dp, 320.dp))
         provideComposable { Content(LocalContext.current, WidgetData(summary)) }
         onNode(hasText("Needs doing")).assertExists()
         onNode(hasText("4")).assertExists()
