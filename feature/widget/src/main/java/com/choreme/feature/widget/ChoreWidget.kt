@@ -169,7 +169,10 @@ internal fun Content(context: Context, data: WidgetData) {
             summary.count == 0 -> Text(context.getString(R.string.widget_nothing), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant))
             else -> {
                 val rows = widgetRows(height)
-                summary.all.take(rows).forEach { chore -> ChoreRow(context, chore, mine = chore in summary.mine) }
+                summary.all.take(rows).forEach { chore ->
+                    ChoreRow(context, chore, mine = chore in summary.mine)
+                    Spacer(GlanceModifier.height(2.dp))
+                }
                 if (summary.count > rows) {
                     Text(
                         context.getString(R.string.widget_more, summary.count - rows),
@@ -215,10 +218,16 @@ internal fun Content(context: Context, data: WidgetData) {
     }
 }
 
-/** One chore: its picture (red when urgent, green when it's yours), its name and the Done tick. */
+/** One chore: its picture (red when urgent), its name and the Done tick; yours on a green row with a "Yours" tag. */
 @Composable
 private fun ChoreRow(context: Context, chore: Chore, mine: Boolean) {
-    Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Yours stand out as in the app, where green means yours: a soft green row, a green picture and a "Yours" tag.
+    val row = if (mine) {
+        GlanceModifier.fillMaxWidth().background(GlanceTheme.colors.secondaryContainer).cornerRadius(14.dp).padding(horizontal = 6.dp, vertical = 2.dp)
+    } else {
+        GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp)
+    }
+    Row(row, verticalAlignment = Alignment.CenterVertically) {
         Image(
             provider = ImageProvider(chore.template.icon),
             contentDescription = null,
@@ -226,7 +235,7 @@ private fun ChoreRow(context: Context, chore: Chore, mine: Boolean) {
             colorFilter = ColorFilter.tint(
                 when {
                     chore.urgent -> GlanceTheme.colors.error
-                    mine -> GlanceTheme.colors.primary
+                    mine -> GlanceTheme.colors.secondary
                     else -> GlanceTheme.colors.onSurfaceVariant
                 },
             ),
@@ -242,6 +251,13 @@ private fun ChoreRow(context: Context, chore: Chore, mine: Boolean) {
             ),
             modifier = GlanceModifier.defaultWeight(),
         )
+        if (mine) {
+            Text(
+                context.getString(R.string.widget_yours),
+                maxLines = 1,
+                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.secondary),
+            )
+        }
         // Done from here: a parent's counts at once, a kid's goes to a parent (as in the app).
         Spacer(GlanceModifier.width(6.dp))
         // A big round button, easy to hit with a thumb (Android asks for 48 dp; the row around it makes up the rest).

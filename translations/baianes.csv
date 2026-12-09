@@ -772,3 +772,4 @@ feature/widget,widget_done,,Mark %1$s done,Marcar %1$s como feito
 feature/widget,widget_missing,,Missing: %1$s,Faltando: %1$s
 feature/widget,widget_to_approve,one,%d waiting for your OK,%d esperando seu OK
 feature/widget,widget_to_approve,other,%d waiting for your OK,%d esperando seu OK
+feature/widget,widget_yours,,Yours,Seu

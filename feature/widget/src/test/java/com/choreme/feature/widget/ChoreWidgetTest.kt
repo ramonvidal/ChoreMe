@@ -40,6 +40,8 @@ class ChoreWidgetTest {
         onNode(hasText("Needs doing")).assertExists()
         onNode(hasText("4")).assertExists()
         onNode(hasText("Hoover the living room")).assertExists()
+        // The one assigned to this person is marked as theirs (and only that one).
+        onNode(hasText("Yours")).assertExists()
         onNode(hasText("Tidy the garage")).assertExists()
         onNode(hasText("2 waiting for your OK")).assertExists()
         onNode(hasText("Missing: Nappies")).assertExists()
