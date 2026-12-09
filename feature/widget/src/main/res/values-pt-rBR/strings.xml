@@ -13,8 +13,18 @@
     <string name="widget_done">Marcar %1$s como feito</string>
     <string name="widget_missing">Faltando: %1$s</string>
     <string name="widget_yours">Seu</string>
+    <string name="widget_small_label">pra fazer</string>
+    <string name="widget_all_done">Tudo feito por hoje!</string>
+    <string name="widget_note_urgent">Urgente · ninguém pegou</string>
+    <string name="widget_note_urgent_on">Urgente · %1$s tá nessa</string>
+    <string name="widget_note_on">%1$s tá nessa</string>
+    <string name="widget_note_free">Qualquer um pode fazer</string>
     <plurals name="widget_to_approve">
         <item quantity="one">%d esperando seu OK</item>
         <item quantity="other">%d esperando seu OK</item>
+    </plurals>
+    <plurals name="widget_note_late">
+        <item quantity="one">Atrasado %d dia</item>
+        <item quantity="other">Atrasado %d dias</item>
     </plurals>
 </resources>

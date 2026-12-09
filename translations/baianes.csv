@@ -773,3 +773,11 @@ feature/widget,widget_missing,,Missing: %1$s,Faltando: %1$s
 feature/widget,widget_to_approve,one,%d waiting for your OK,%d esperando seu OK
 feature/widget,widget_to_approve,other,%d waiting for your OK,%d esperando seu OK
 feature/widget,widget_yours,,Yours,Seu
+feature/widget,widget_small_label,,to do,pra fazer
+feature/widget,widget_all_done,,All done for today!,Tudo feito por hoje!
+feature/widget,widget_note_urgent,,Urgent · nobody's on it,Urgente · ninguém pegou
+feature/widget,widget_note_urgent_on,,Urgent · %1$s is on it,Urgente · %1$s tá nessa
+feature/widget,widget_note_on,,%1$s is on it,%1$s tá nessa
+feature/widget,widget_note_free,,Anyone can do it,Qualquer um pode fazer
+feature/widget,widget_note_late,one,%d day late,Atrasado %d dia
+feature/widget,widget_note_late,other,%d days late,Atrasado %d dias

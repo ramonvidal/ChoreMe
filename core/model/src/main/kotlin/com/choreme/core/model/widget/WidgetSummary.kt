@@ -20,6 +20,8 @@ data class WidgetSummary(
     val toBuy: Int,
     /** Essentials that ran out, by name. */
     val missing: List<String>,
+    /** The line under each chore's name, by chore id. */
+    val notes: Map<String, RowNote> = emptyMap(),
 ) {
     /** Everything there is to do, yours first. */
     val all: List<Chore> get() = mine + toDo
@@ -37,6 +39,8 @@ fun widgetSummary(
     memberId: String,
     role: Role,
     hidden: Set<String> = emptySet(),
+    /** Member names by id, for "Leo is on it". */
+    names: Map<String, String> = emptyMap(),
 ): WidgetSummary {
     // The house's chores only, like the Corres tab: the rooms' tasks live in Cômodos, not on the home screen.
     val board = buildTodayBoard(chores.filter { it.id !in hidden && it.roomId == null }, today, memberId)
@@ -46,7 +50,33 @@ fun widgetSummary(
         toApprove = if (role == Role.PARENT) board.awaitingApproval.size else 0,
         toBuy = groceries.groceriesToBuy(),
         missing = groceries.urgentToBuy().map { it.name },
+        notes = (board.mine.map { it.id to RowNote.Yours } + board.toDo.map { it.id to rowNote(it, today, names) }).toMap(),
     )
+}
+
+/** What the widget says under a chore's name: whose it is, or how it stands. */
+sealed interface RowNote {
+    /** Taken by, or given to, the person looking. */
+    data object Yours : RowNote
+    /** Urgent; [takenBy] is who is on it, null when nobody is. */
+    data class Urgent(val takenBy: String?) : RowNote
+    /** Someone else is on it. */
+    data class TakenBy(val name: String) : RowNote
+    /** Nobody's, and this many days late. */
+    data class Late(val days: Int) : RowNote
+    /** Nobody's, due today: anyone can do it. */
+    data object Free : RowNote
+}
+
+/** The note for a chore that isn't the person's own: urgent first, then who is on it, then how late it is. */
+fun rowNote(chore: Chore, today: LocalDate, names: Map<String, String>): RowNote {
+    val on = chore.claimedBy?.let { names[it] }
+    return when {
+        chore.urgent -> RowNote.Urgent(on)
+        on != null -> RowNote.TakenBy(on)
+        chore.dueDate < today -> RowNote.Late(java.time.temporal.ChronoUnit.DAYS.between(chore.dueDate, today).toInt())
+        else -> RowNote.Free
+    }
 }
 
 /**

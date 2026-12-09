@@ -64,4 +64,16 @@ class WidgetSummaryTest {
             Chore(id = "myroom", title = "Mop", dueDate = today, status = ChoreStatus.CLAIMED, claimedBy = "me", roomId = "kitchen")
         assertEquals(listOf("mine", "leak", "open"), widgetSummary(withRoom, groceries, today, "me", Role.PARENT).all.map { it.id })
     }
+
+    @Test
+    fun `each chore says whose it is or how it stands`() {
+        val leo = Chore(id = "leo", title = "Dishes", dueDate = today, status = ChoreStatus.CLAIMED, claimedBy = "l")
+        val late = Chore(id = "late", title = "Bins", dueDate = today.minusDays(2))
+        val summary = widgetSummary(chores + leo + late, groceries, today, "me", Role.PARENT, names = mapOf("l" to "Leo"))
+        assertEquals(RowNote.Yours, summary.notes["mine"])
+        assertEquals(RowNote.Urgent(null), summary.notes["leak"])
+        assertEquals(RowNote.TakenBy("Leo"), summary.notes["leo"])
+        assertEquals(RowNote.Late(2), summary.notes["late"])
+        assertEquals(RowNote.Free, summary.notes["open"])
+    }
 }

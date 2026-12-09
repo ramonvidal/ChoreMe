@@ -66,6 +66,12 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
+import androidx.glance.color.ColorProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.remember
+import com.choreme.core.model.widget.RowNote
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Glance widgets are created by Android, not Hilt, so they ask for their dependencies here. */
 @EntryPoint
@@ -109,7 +115,10 @@ internal class ChoreWidget : GlanceAppWidget() {
             as? SessionState.InFamily ?: return WidgetData(null)
         val chores = withTimeoutOrNull(TIMEOUT_MS) { deps.chores().observeChores(session.familyId).first() }.orEmpty()
         val items = withTimeoutOrNull(TIMEOUT_MS) { deps.groceries().observeItems(session.familyId).first() }.orEmpty()
-        return WidgetData(widgetSummary(chores, items, LocalDate.now(), session.memberId, session.role, PendingDone.ids.toSet()))
+        val members = withTimeoutOrNull(TIMEOUT_MS) { deps.families().observeMembers(session.familyId).first() }.orEmpty()
+        return WidgetData(
+            widgetSummary(chores, items, LocalDate.now(), session.memberId, session.role, PendingDone.ids.toSet(), members.associate { it.id to it.name }),
+        )
     }
 
     private companion object {
@@ -117,10 +126,31 @@ internal class ChoreWidget : GlanceAppWidget() {
     }
 }
 
+/** The widget's own colours (the app's Sunny palette), for day and night; the home screen sets which. */
+private object W {
+    val page = ColorProvider(day = Color(0xFFFAF7F0), night = Color(0xFF14120F))
+    val card = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF1F1D19))
+    val tile = ColorProvider(day = Color(0xFFF3EEE3), night = Color(0xFF2C2924))
+    val ink = ColorProvider(day = Color(0xFF1F1B16), night = Color(0xFFEFEAE0))
+    val muted = ColorProvider(day = Color(0xFF6B645A), night = Color(0xFFB8B1A4))
+    val brand = ColorProvider(day = Color(0xFFFEC204), night = Color(0xFFFEC204))
+    val onBrand = ColorProvider(day = Color(0xFF1F1B16), night = Color(0xFF1F1B16))
+    val onBrandSoft = ColorProvider(day = Color(0xFF5A4500), night = Color(0xFF5A4500))
+    val white = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFFFFFFFF))
+    val ok = ColorProvider(day = Color(0xFF2E6B52), night = Color(0xFF8FCBAE))
+    val okSoft = ColorProvider(day = Color(0xFFDDEBE4), night = Color(0xFF1F4A38))
+    val onOk = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF0B3524))
+    val red = ColorProvider(day = Color(0xFFB42318), night = Color(0xFFFFB4AB))
+    val redSoft = ColorProvider(day = Color(0xFFFDE3EE), night = Color(0xFF5C1A15))
+    val button = ColorProvider(day = Color(0xFF1F1B16), night = Color(0xFFFEC204))
+    val onButton = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF1F1B16))
+}
+
 /**
- * The widget: "Needs doing" with its count, yours first and urgent ones in red, each with a Done tick; for parents
- * what waits for their OK; at the bottom the way to the grocery list, with the essentials that ran out. A small widget
- * keeps only the count and the next chore.
+ * The widget: a yellow header with "Needs doing", the count and the date; each chore a little card with its picture
+ * in a circle, a line saying whose it is or how it stands, and a round Done; yours green, urgent ones red. At the
+ * bottom the way to the grocery list, with the essentials that ran out. A one-row widget shows the count and the
+ * next chore; with nothing left, a little celebration.
  */
 @Composable
 internal fun Content(context: Context, data: WidgetData) {
@@ -129,88 +159,74 @@ internal fun Content(context: Context, data: WidgetData) {
         .setPackage(context.packageName)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     val height = LocalSize.current.height.value
-    val small = height < SMALL_HEIGHT_DP
     val summary = data.summary
 
+    if (summary != null && height < SMALL_HEIGHT_DP) {
+        SmallContent(context, summary, openApp)
+        return
+    }
     Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(GlanceTheme.colors.widgetBackground)
-            .cornerRadius(16.dp)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-            .clickable(actionStartActivity(openApp)),
+        modifier = GlanceModifier.fillMaxSize().background(W.page).cornerRadius(24.dp).clickable(actionStartActivity(openApp)),
     ) {
-        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                context.getString(R.string.widget_title),
-                style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp, color = GlanceTheme.colors.onSurface),
-            )
-            if (summary != null && summary.count > 0) {
-                Spacer(GlanceModifier.width(6.dp))
-                Text(
-                    summary.count.toString(),
-                    style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 12.sp, color = GlanceTheme.colors.onPrimaryContainer),
-                    modifier = GlanceModifier.background(GlanceTheme.colors.primaryContainer).cornerRadius(10.dp).padding(horizontal = 7.dp, vertical = 1.dp),
-                )
-            }
-            Spacer(GlanceModifier.defaultWeight())
-            // A kid's finished chore waits for a parent: say so where the parent looks.
-            if (summary != null && summary.toApprove > 0) {
-                Text(
-                    context.resources.getQuantityString(R.plurals.widget_to_approve, summary.toApprove, summary.toApprove),
-                    maxLines = 1,
-                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = GlanceTheme.colors.error),
-                )
-            }
-        }
-        Spacer(GlanceModifier.height(6.dp))
-        when {
-            summary == null -> Text(context.getString(R.string.widget_not_set_up), style = TextStyle(color = GlanceTheme.colors.onSurface))
-            summary.count == 0 -> Text(context.getString(R.string.widget_nothing), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant))
-            else -> {
-                val rows = widgetRows(height)
-                summary.all.take(rows).forEach { chore ->
-                    ChoreRow(context, chore, mine = chore in summary.mine)
-                    Spacer(GlanceModifier.height(2.dp))
-                }
-                if (summary.count > rows) {
-                    Text(
-                        context.getString(R.string.widget_more, summary.count - rows),
-                        style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.onSurfaceVariant),
-                    )
+        Header(context, summary)
+        Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 10.dp, vertical = 8.dp)) {
+            when {
+                summary == null -> Text(context.getString(R.string.widget_not_set_up), style = TextStyle(fontSize = 14.sp, color = W.ink))
+                summary.count == 0 -> AllDone(context)
+                else -> {
+                    // A kid's finished chore waits for a parent: say so where the parent looks.
+                    if (summary.toApprove > 0) {
+                        Text(
+                            context.resources.getQuantityString(R.plurals.widget_to_approve, summary.toApprove, summary.toApprove) + " ›",
+                            maxLines = 1,
+                            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = W.red),
+                            modifier = GlanceModifier.padding(start = 4.dp, bottom = 6.dp),
+                        )
+                    }
+                    val rows = widgetRows(height)
+                    summary.all.take(rows).forEach { chore ->
+                        ChoreRow(context, chore, summary.notes[chore.id] ?: RowNote.Free)
+                        Spacer(GlanceModifier.height(6.dp))
+                    }
+                    if (summary.count > rows) {
+                        Text(
+                            context.getString(R.string.widget_more, summary.count - rows),
+                            style = TextStyle(fontSize = 12.sp, color = W.muted),
+                            modifier = GlanceModifier.padding(start = 6.dp),
+                        )
+                    }
                 }
             }
         }
-        if (summary != null && !small) {
-            Spacer(GlanceModifier.defaultWeight())
-            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // Big enough for a thumb, like the Done buttons.
-                Box(
-                    GlanceModifier
-                        .height(DONE_SIZE_DP.dp)
-                        .cornerRadius((DONE_SIZE_DP / 2).dp)
-                        .background(GlanceTheme.colors.primary)
-                        .padding(horizontal = 18.dp)
+        if (summary != null) {
+            Row(GlanceModifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    GlanceModifier.height(TOUCH_DP.dp).cornerRadius((TOUCH_DP / 2).dp).background(W.button).padding(horizontal = 16.dp)
                         .clickable(actionStartActivity(openGroceries)),
-                    contentAlignment = Alignment.Center,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        context.getString(R.string.widget_out_of),
-                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onPrimary),
+                    Image(
+                        ImageProvider(com.choreme.core.ui.R.drawable.ic_shopping_cart),
+                        contentDescription = null,
+                        modifier = GlanceModifier.size(18.dp),
+                        colorFilter = ColorFilter.tint(W.onButton),
                     )
+                    Spacer(GlanceModifier.width(8.dp))
+                    Text(context.getString(R.string.widget_out_of), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = W.onButton))
                 }
-                Spacer(GlanceModifier.width(8.dp))
+                Spacer(GlanceModifier.width(10.dp))
                 when {
-                    // Essentials that ran out first, in red, like on Casa.
+                    // Essentials that ran out first, in a pink pill, like on Casa.
                     summary.missing.isNotEmpty() -> Text(
                         context.getString(R.string.widget_missing, summary.missing.joinToString(", ")),
-                        maxLines = 2,
-                        style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = GlanceTheme.colors.error),
-                        modifier = GlanceModifier.clickable(actionStartActivity(openGroceries)),
+                        maxLines = 1,
+                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = W.red),
+                        modifier = GlanceModifier.background(W.redSoft).cornerRadius(14.dp).padding(horizontal = 10.dp, vertical = 5.dp)
+                            .clickable(actionStartActivity(openGroceries)),
                     )
                     summary.toBuy > 0 -> Text(
                         context.getString(R.string.widget_to_buy, summary.toBuy),
-                        style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.onSurfaceVariant),
+                        style = TextStyle(fontSize = 13.sp, color = W.muted),
                     )
                 }
             }
@@ -218,72 +234,172 @@ internal fun Content(context: Context, data: WidgetData) {
     }
 }
 
-/** One chore: its picture (red when urgent), its name and the Done tick; yours on a green row with a "Yours" tag. */
+/** The yellow band: "Needs doing", the count in a white badge, and today's date. */
 @Composable
-private fun ChoreRow(context: Context, chore: Chore, mine: Boolean) {
-    // Yours stand out as in the app, where green means yours: a soft green row, a green picture and a "Yours" tag.
-    val row = if (mine) {
-        GlanceModifier.fillMaxWidth().background(GlanceTheme.colors.secondaryContainer).cornerRadius(14.dp).padding(horizontal = 6.dp, vertical = 2.dp)
-    } else {
-        GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp)
-    }
-    Row(row, verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            provider = ImageProvider(chore.template.icon),
-            contentDescription = null,
-            modifier = GlanceModifier.size(20.dp),
-            colorFilter = ColorFilter.tint(
-                when {
-                    chore.urgent -> GlanceTheme.colors.error
-                    mine -> GlanceTheme.colors.secondary
-                    else -> GlanceTheme.colors.onSurfaceVariant
-                },
-            ),
-        )
-        Spacer(GlanceModifier.width(6.dp))
-        Text(
-            ChoreNames.shown(context, chore.title),
-            maxLines = 1,
-            style = TextStyle(
-                fontSize = 15.sp,
-                fontWeight = if (mine || chore.urgent) FontWeight.Medium else FontWeight.Normal,
-                color = if (chore.urgent) GlanceTheme.colors.error else GlanceTheme.colors.onSurface,
-            ),
-            modifier = GlanceModifier.defaultWeight(),
-        )
-        if (mine) {
+private fun Header(context: Context, summary: WidgetSummary?) {
+    val date = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault())).replace(".", "") }
+    Row(GlanceModifier.fillMaxWidth().background(W.brand).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(context.getString(R.string.widget_title), maxLines = 1, style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = W.onBrand))
+        if (summary != null && summary.count > 0) {
+            Spacer(GlanceModifier.width(8.dp))
             Text(
-                context.getString(R.string.widget_yours),
-                maxLines = 1,
-                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.secondary),
+                summary.count.toString(),
+                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = W.onBrand),
+                modifier = GlanceModifier.background(W.white).cornerRadius(12.dp).padding(horizontal = 9.dp, vertical = 1.dp),
             )
         }
-        // Done from here: a parent's counts at once, a kid's goes to a parent (as in the app).
-        Spacer(GlanceModifier.width(6.dp))
-        // A big round button, easy to hit with a thumb (Android asks for 48 dp; the row around it makes up the rest).
+        Spacer(GlanceModifier.defaultWeight())
+        Text(date, maxLines = 1, style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, color = W.onBrandSoft))
+    }
+}
+
+/** One chore as a little card: its picture in a circle, its name, whose it is or how it stands, and the round Done. */
+@Composable
+private fun ChoreRow(context: Context, chore: Chore, note: RowNote) {
+    val mine = note == RowNote.Yours
+    val urgent = chore.urgent
+    Row(
+        GlanceModifier.fillMaxWidth().height(ROW_DP.dp).background(if (mine) W.okSoft else W.card).cornerRadius(18.dp).padding(start = 6.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
-            GlanceModifier
-                .size(DONE_SIZE_DP.dp)
-                .cornerRadius((DONE_SIZE_DP / 2).dp)
-                .background(GlanceTheme.colors.primaryContainer)
-                .clickable(actionRunCallback<DoneAction>(actionParametersOf(CHORE_ID to chore.id))),
+            GlanceModifier.size(34.dp).cornerRadius(17.dp).background(
+                when {
+                    mine -> W.card
+                    urgent -> W.redSoft
+                    else -> W.tile
+                },
+            ),
             contentAlignment = Alignment.Center,
         ) {
             Image(
-                provider = ImageProvider(com.choreme.core.ui.R.drawable.ic_check_circle),
-                contentDescription = context.getString(R.string.widget_done, ChoreNames.shown(context, chore.title)),
-                modifier = GlanceModifier.size(26.dp),
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer),
+                provider = ImageProvider(chore.template.icon),
+                contentDescription = null,
+                modifier = GlanceModifier.size(20.dp),
+                colorFilter = ColorFilter.tint(
+                    when {
+                        urgent -> W.red
+                        mine -> W.ok
+                        else -> W.muted
+                    },
+                ),
             )
         }
+        Spacer(GlanceModifier.width(10.dp))
+        Column(GlanceModifier.defaultWeight()) {
+            Text(
+                ChoreNames.shown(context, chore.title),
+                maxLines = 1,
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (urgent) W.red else W.ink),
+            )
+            Text(
+                noteText(context, note),
+                maxLines = 1,
+                style = TextStyle(
+                    fontSize = 12.sp,
+                    fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal,
+                    color = when {
+                        mine -> W.ok
+                        urgent -> W.red
+                        else -> W.muted
+                    },
+                ),
+            )
+        }
+        Spacer(GlanceModifier.width(6.dp))
+        DoneButton(context, chore, mine)
     }
+}
+
+/** The round Done, big enough for a thumb: dark green on your own chores. */
+@Composable
+private fun DoneButton(context: Context, chore: Chore, mine: Boolean) {
+    Box(
+        GlanceModifier
+            .size(TOUCH_DP.dp)
+            .cornerRadius((TOUCH_DP / 2).dp)
+            .background(if (mine) W.ok else W.tile)
+            .clickable(actionRunCallback<DoneAction>(actionParametersOf(CHORE_ID to chore.id))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            provider = ImageProvider(com.choreme.core.ui.R.drawable.ic_check_circle),
+            contentDescription = context.getString(R.string.widget_done, ChoreNames.shown(context, chore.title)),
+            modifier = GlanceModifier.size(24.dp),
+            colorFilter = ColorFilter.tint(if (mine) W.onOk else W.ink),
+        )
+    }
+}
+
+/** A one-row widget: the count on a yellow square, then the next chore with its Done. */
+@Composable
+private fun SmallContent(context: Context, summary: WidgetSummary, openApp: Intent) {
+    Row(
+        GlanceModifier.fillMaxSize().background(W.page).cornerRadius(24.dp).padding(8.dp).clickable(actionStartActivity(openApp)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            GlanceModifier.size(64.dp).background(W.brand).cornerRadius(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(summary.count.toString(), style = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, color = W.onBrand))
+            Text(context.getString(R.string.widget_small_label), maxLines = 1, style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = W.onBrand))
+        }
+        Spacer(GlanceModifier.width(12.dp))
+        val next = summary.all.firstOrNull()
+        if (next == null) {
+            Text(context.getString(R.string.widget_all_done), maxLines = 2, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = W.ok), modifier = GlanceModifier.defaultWeight())
+        } else {
+            val note = summary.notes[next.id] ?: RowNote.Free
+            Column(GlanceModifier.defaultWeight()) {
+                Text(
+                    noteText(context, note),
+                    maxLines = 1,
+                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (note == RowNote.Yours) W.ok else if (next.urgent) W.red else W.muted),
+                )
+                Text(ChoreNames.shown(context, next.title), maxLines = 1, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (next.urgent) W.red else W.ink))
+            }
+            Spacer(GlanceModifier.width(8.dp))
+            DoneButton(context, next, mine = note == RowNote.Yours)
+        }
+    }
+}
+
+/** Nothing left to do: a little celebration instead of an empty list. */
+@Composable
+private fun AllDone(context: Context) {
+    Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
+        Box(GlanceModifier.size(52.dp).cornerRadius(26.dp).background(W.okSoft), contentAlignment = Alignment.Center) {
+            Image(
+                ImageProvider(com.choreme.core.ui.R.drawable.ic_celebration),
+                contentDescription = null,
+                modifier = GlanceModifier.size(30.dp),
+                colorFilter = ColorFilter.tint(W.ok),
+            )
+        }
+        Spacer(GlanceModifier.height(6.dp))
+        Text(context.getString(R.string.widget_all_done), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = W.ink))
+        Text(context.getString(R.string.widget_nothing), style = TextStyle(fontSize = 13.sp, color = W.muted))
+    }
+}
+
+private fun noteText(context: Context, note: RowNote): String = when (note) {
+    RowNote.Yours -> context.getString(R.string.widget_yours)
+    is RowNote.Urgent -> note.takenBy?.let { context.getString(R.string.widget_note_urgent_on, it) } ?: context.getString(R.string.widget_note_urgent)
+    is RowNote.TakenBy -> context.getString(R.string.widget_note_on, note.name)
+    is RowNote.Late -> context.resources.getQuantityString(R.plurals.widget_note_late, note.days, note.days)
+    RowNote.Free -> context.getString(R.string.widget_note_free)
 }
 
 /** Below this height the widget is one row tall: the count and the next chore only. */
 private const val SMALL_HEIGHT_DP = 110f
 
-/** The Done buttons and Out of…: round, and big enough for a thumb. */
-private const val DONE_SIZE_DP = 44
+/** Done and Out of…: round, and big enough for a thumb. */
+private const val TOUCH_DP = 44
+
+/** A chore's card: as tall as its Done button plus a little air. */
+private const val ROW_DP = 52
 
 private val CHORE_ID = ActionParameters.Key<String>("choreId")
 

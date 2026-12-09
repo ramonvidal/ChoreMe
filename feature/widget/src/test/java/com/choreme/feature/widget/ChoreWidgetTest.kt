@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.choreme.core.model.chore.Chore
 import com.choreme.core.model.chore.ChoreStatus
+import com.choreme.core.model.widget.RowNote
 import com.choreme.core.model.widget.WidgetSummary
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,6 +31,7 @@ class ChoreWidgetTest {
         toApprove = 2,
         toBuy = 5,
         missing = listOf("Nappies"),
+        notes = mapOf("h" to RowNote.Yours, "l" to RowNote.Urgent(null), "d" to RowNote.TakenBy("Leo"), "t" to RowNote.Late(2)),
     )
 
     @Test
@@ -38,11 +40,13 @@ class ChoreWidgetTest {
         setAppWidgetSize(DpSize(300.dp, 320.dp))
         provideComposable { Content(LocalContext.current, WidgetData(summary)) }
         onNode(hasText("Needs doing")).assertExists()
-        onNode(hasText("4")).assertExists()
         onNode(hasText("Hoover the living room")).assertExists()
-        // The one assigned to this person is marked as theirs (and only that one).
+        // Under each name, whose it is or how it stands; the one given to this person is marked as theirs.
         onNode(hasText("Yours")).assertExists()
+        onNode(hasText("Urgent · nobody's on it")).assertExists()
+        onNode(hasText("Leo is on it")).assertExists()
         onNode(hasText("Tidy the garage")).assertExists()
+        onNode(hasText("2 days late")).assertExists()
         onNode(hasText("2 waiting for your OK")).assertExists()
         onNode(hasText("Missing: Nappies")).assertExists()
         onNode(hasText("Out of…")).assertExists()
@@ -55,7 +59,7 @@ class ChoreWidgetTest {
         provideComposable { Content(LocalContext.current, WidgetData(summary)) }
         onNode(hasText("Hoover the living room")).assertExists()
         onNode(hasText("Wash dishes")).assertDoesNotExist()
-        onNode(hasText("+3 more")).assertExists()
+        onNode(hasText("to do")).assertExists()
         onNode(hasText("Out of…")).assertDoesNotExist()
     }
 
@@ -66,6 +70,7 @@ class ChoreWidgetTest {
         provideComposable {
             Content(LocalContext.current, WidgetData(summary.copy(mine = emptyList(), toDo = emptyList(), toApprove = 0, missing = emptyList())))
         }
+        onNode(hasText("All done for today!")).assertExists()
         onNode(hasText("Nothing right now")).assertExists()
         onNode(hasText("5 to buy")).assertExists()
     }
